@@ -1,0 +1,63 @@
+{
+  "name": "aeterna",
+  "version": "0.1.2",
+  "description": "Aeterna - лаунчер Minecraft",
+  "author": "Aeterna",
+  "license": "MIT",
+  "private": true,
+  "main": "./out/main/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:web": "vite --config vite.web.config.ts",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "npm run typecheck && electron-vite build",
+    "package:dir": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder",
+    "icon": "electron scripts/make-icon.cjs",
+    "logo:trace": "electron scripts/trace-logo.cjs",
+    "check:dist": "node scripts/check-dist.mjs",
+    "probe:stats": "node scripts/probe-stats.mjs",
+    "fix:cache": "node scripts/fix-win-cache.mjs",
+    "selftest": "node scripts/selftest.mjs",
+    "e2e": "node scripts/e2e-test.mjs",
+    "e2e:offline": "node scripts/offline-test.mjs",
+    "check:encoding": "node scripts/check-encoding.mjs",
+    "check:retry": "node scripts/check-retry.mjs",
+    "install:real": "node scripts/install-real.mjs",
+    "set:discord": "node scripts/set-discord-id.mjs"
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "^1.3.0",
+    "adm-zip": "^0.6.1",
+    "clsx": "^2.1.1",
+    "electron-updater": "^6.8.9",
+    "framer-motion": "^11.15.0",
+    "lucide-react": "^0.469.0",
+    "msmc": "^5.0.5",
+    "pngjs": "^7.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "skinview3d": "^3.4.2",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.1.0",
+    "@types/node": "^20.17.6",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "^32.2.6",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

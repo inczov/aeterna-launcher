@@ -1,0 +1,17 @@
+node_modules
+out
+dist
+.vite
+*.log
+.DS_Store
+out-test
+aeterna
+build/embed-probe
+build/icon-check.png
+build/icon-preview.png
+build/trace-check.png
+.fast/
+
+.env
+.env.*
+!.env.example

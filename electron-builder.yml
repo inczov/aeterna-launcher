@@ -1,0 +1,52 @@
+appId: com.aeterna.launcher
+productName: Aeterna
+copyright: Copyright © 2026 Aeterna
+
+directories:
+  buildResources: build
+  output: dist
+
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+
+asar: true
+
+publish:
+  provider: github
+  owner: inczov
+  repo: aeterna-launcher
+  releaseType: release
+
+extraResources:
+  - from: build/discord-icon.png
+    to: discord-icon.png
+  - from: build/icon.png
+    to: icon.png
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: Aeterna-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Aeterna
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  installerLanguages:
+    - ru_RU
+    - en_US
+  installerIcon: build/icon.ico
+
+electronLanguages:
+  - en-US
