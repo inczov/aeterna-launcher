@@ -146,7 +146,7 @@ export async function downloadFile(opts: DownloadOptions): Promise<number> {
 
   await mkdir(dirname(dest), { recursive: true })
 
-  const tmp = `${dest}.part`
+  const tmp = `${dest}.part.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}`
   let lastError: unknown
 
   for (let attempt = 1; attempt <= RETRIES; attempt++) {
@@ -198,8 +198,8 @@ export async function downloadFile(opts: DownloadOptions): Promise<number> {
       }
 
       if (sha1) {
-        const actual = await sha1File(tmp)
-        if (actual !== sha1) {
+        const actual = (await sha1File(tmp)).toLowerCase()
+        if (actual !== sha1.toLowerCase()) {
           lastError = new Error(
             T('Несовпадение SHA-1 для файла {v}\n', { v: basename(dest) }) +
               T('  ожидалось: {sha1}\n', { sha1 }) +
@@ -216,6 +216,10 @@ export async function downloadFile(opts: DownloadOptions): Promise<number> {
       return written
     } catch (err) {
       lastError = err
+      await rm(tmp, { force: true }).catch(() => {})
+      if (err instanceof HttpError && (err.status === 404 || err.status === 410)) {
+        throw err
+      }
       if (signal?.aborted) throw new CancelledError()
       if (attempt === RETRIES) break
       await sleep(800 * attempt)

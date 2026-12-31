@@ -2,5 +2,5 @@
 
 export const LINKS = {
 
-  telegram: 'https://t.me/AeternaMinecraftLauncher'
+  telegram: 'https://t.me/aeternacom'
 } as const

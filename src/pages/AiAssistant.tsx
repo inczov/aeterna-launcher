@@ -141,7 +141,8 @@ export function AiAssistant(): JSX.Element {
   }
 
   useEffect(() => {
-    if (busy || !aiRequest || handledAiRequest.current === aiRequest.id) return
+    if (!aiRequest || handledAiRequest.current === aiRequest.id) return
+    if (busy) return
     handledAiRequest.current = aiRequest.id
     consumeAiRequest(aiRequest.id)
     void send(aiRequest.message, true)

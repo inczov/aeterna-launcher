@@ -146,9 +146,18 @@ export async function loginWithMsmc(onProgress?: MsmcProgress): Promise<StoredAc
   return account
 }
 
+let refreshQueue: Promise<unknown> = Promise.resolve()
+
+function serialize<T>(op: () => Promise<T>): Promise<T> {
+  const next = refreshQueue.then(op, op)
+  refreshQueue = next.catch(() => undefined)
+  return next
+}
+
 export async function refreshWithMsmc(
   account: StoredAccount
 ): Promise<StoredAccount> {
+  return await serialize(async () => {
   if (!account.refreshToken) {
     throw new Error(T('Нет refresh token - нужно войти заново.'))
   }
@@ -171,4 +180,5 @@ export async function refreshWithMsmc(
 
   await upsertAccount(updated)
   return updated
+  })
 }

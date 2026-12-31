@@ -154,7 +154,7 @@ export async function launchGame(
   const child = spawn(javaInfo.path, [...jvmArgs, mainClass, ...gameArgs, ...extra], {
     cwd: layout.gameDir,
     windowsHide: !options.showConsole,
-    stdio: ['ignore', 'pipe', 'pipe']
+    stdio: options.showConsole ? 'inherit' : ['ignore', 'pipe', 'pipe']
   })
 
   process_ = child
@@ -174,8 +174,10 @@ export async function launchGame(
     }
   }
 
-  child.stdout?.on('data', (c: Buffer) => emit(c, 'stdout'))
-  child.stderr?.on('data', (c: Buffer) => emit(c, 'stderr'))
+  if (!options.showConsole) {
+    child.stdout?.on('data', (c: Buffer) => emit(c, 'stdout'))
+    child.stderr?.on('data', (c: Buffer) => emit(c, 'stderr'))
+  }
 
   child.on('error', (err) => {
     if (process_ !== child) return

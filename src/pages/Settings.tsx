@@ -333,7 +333,7 @@ export function Settings(): JSX.Element {
                 className="w-[200px]"
                 value={s.defaultLoader}
                 onChange={(v) => setSetting('defaultLoader', v)}
-                options={['Fabric', 'Forge', 'NeoForge', 'Quilt', 'Vanilla'].map((l) => ({
+                options={['Fabric', 'Forge', 'NeoForge', 'Quilt', 'ForgeOptiFine', 'FabricOptiFine', 'Vanilla'].map((l) => ({
                   value: l,
                   label: l
                 }))}
@@ -365,17 +365,6 @@ export function Settings(): JSX.Element {
                   setSetting('gameHeight', v === '1280' ? 720 : v === '1920' ? 1080 : 900)
                 }}
                 layoutId="win-size"
-              />
-            </Row>
-
-            <Row
-              title={t('settings.showConsole')}
-              description={t('settings.showConsoleDesc')}
-            >
-              <Toggle
-                checked={s.showConsole}
-                onChange={(v) => setSetting('showConsole', v)}
-                label={t('settings.gameConsole')}
               />
             </Row>
           </section>

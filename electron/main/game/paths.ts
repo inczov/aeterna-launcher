@@ -292,8 +292,7 @@ export async function isVersionInstalled(
   const indexFile = join(layout.assetsDir, 'indexes', `${versionJson.assetIndex.id}.json`)
   try {
     const index = JSON.parse(await readFile(indexFile, 'utf8')) as AssetIndexJson
-    const sample = Object.values(index.objects).slice(0, 25)
-    for (const entry of sample) {
+    for (const entry of Object.values(index.objects)) {
       await stat(join(layout.assetsDir, 'objects', entry.hash.slice(0, 2), entry.hash))
     }
     return true

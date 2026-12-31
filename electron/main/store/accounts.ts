@@ -1,5 +1,5 @@
 import { app, safeStorage } from 'electron'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isValidNick, offlineUuid } from '../util/offline'
 
@@ -128,7 +128,10 @@ export async function loadAccounts(): Promise<StoreFile> {
 export async function saveAccounts(data: StoreFile): Promise<void> {
   cache = data
   await mkdir(app.getPath('userData'), { recursive: true })
-  await writeFile(filePath(), serialize(data))
+  const dest = filePath()
+  const tmp = `${dest}.${process.pid}.${Date.now()}.tmp`
+  await writeFile(tmp, serialize(data))
+  await rename(tmp, dest)
 }
 
 export async function upsertAccount(account: StoredAccount): Promise<StoreFile> {

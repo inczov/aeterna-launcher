@@ -240,6 +240,8 @@ export function registerIpc(): void {
 
   ipcMain.handle('update:subscribe', (e) => {
     const id = e.sender.id
+    const prev = updateSubscribers.get(id)
+    if (prev) prev()
     const off = onUpdateEvent((event) => {
       if (!e.sender.isDestroyed()) e.sender.send('update:event', event)
     })
@@ -765,13 +767,18 @@ export function registerIpc(): void {
 
     try {
 
-      const dir = resolveDir(options.gameDir as string, options.instanceId as string | undefined)
+      const gameDir = typeof options.gameDir === 'string' ? options.gameDir : ''
+      if (!gameDir.trim()) return fail(new Error(T('Путь к папке игры не указан')))
+      const dir = resolveDir(gameDir, options.instanceId as string | undefined)
       const meta = options.instanceId
-        ? await readInstanceMeta(instanceDir(options.gameDir as string, options.instanceId as string))
+        ? await readInstanceMeta(instanceDir(gameDir, options.instanceId as string))
         : null
       const versionId = meta?.versionId || (options.versionId as string)
+      if (typeof versionId !== 'string' || versionId.trim() === '') {
+        return fail(new Error(T('Версия не указана')))
+      }
 
-      const dataRoot = dataRootFor(options.gameDir as string, dir, versionId)
+      const dataRoot = dataRootFor(gameDir, dir, versionId)
       const { json } = await getVersionJson(dataRoot, versionId)
 
 
@@ -787,11 +794,11 @@ export function registerIpc(): void {
           versionId,
           dataDir: dataRoot,
           ram: meta?.memory ?? Number(options.ram ?? 4096),
-          javaPath: options.javaPath as string | undefined,
+          javaPath: typeof options.javaPath === 'string' ? options.javaPath : undefined,
           fullscreen: meta?.fullscreen ?? Boolean(options.fullscreen),
           width: meta?.width ?? Number(options.width ?? 1280),
           height: meta?.height ?? Number(options.height ?? 720),
-          versionType: options.versionType as string | undefined,
+          versionType: typeof options.versionType === 'string' ? options.versionType : undefined,
           showConsole: Boolean(options.showConsole),
           account: { ...account, mcToken: token }
         },
@@ -802,7 +809,7 @@ export function registerIpc(): void {
 
       if (options.instanceId) {
         void updateInstanceMeta(
-          options.gameDir as string,
+          gameDir,
           options.instanceId as string,
           { lastLaunch: Date.now() }
         ).catch(() => {

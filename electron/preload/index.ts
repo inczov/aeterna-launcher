@@ -344,7 +344,11 @@ const api = {
   },
 
   auth: {
-    clientId: (): Promise<string> => ipcRenderer.invoke('auth:client-id'),
+    clientId: (): Promise<{
+      configured: boolean
+      builtin: boolean
+      masked: string
+    }> => ipcRenderer.invoke('auth:client-id:status'),
 
     msmcLogin: (): Promise<
       | { ok: true; account: PublicAccount }

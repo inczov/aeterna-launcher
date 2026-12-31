@@ -30,13 +30,13 @@ export const useAccounts = create<AccountsStore>()((set, get) => ({
   },
 
   remove: async (id) => {
-    const snapshot = await accountsApi.remove(id)
-    set({ ...snapshot })
+    await accountsApi.remove(id)
+    await get().refresh(true)
   },
 
   select: async (id) => {
-    const snapshot = await accountsApi.setActive(id)
-    set({ ...snapshot })
+    await accountsApi.setActive(id)
+    await get().refresh(true)
   },
 
   toggleFavourite: async (id) => {
