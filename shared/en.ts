@@ -1,6 +1,11 @@
 
 
 export const EN: Record<string, string> = {
+  'Открыть релиз на GitHub': 'Open release on GitHub',
+  'Последний релиз GitHub': 'Latest GitHub release',
+  'Не удалось сравнить версии лаунчера': 'Could not compare launcher versions',
+  'Установка обновлений доступна в собранной версии для Windows': 'Updates can be installed in the packaged Windows version',
+  'В релизе GitHub нет установщика Windows': 'The GitHub release has no Windows installer',
   'Путь к исполняемому файлу Java': 'Path to the Java executable',
   'Не удалось запустить выбранную Java': 'Could not start the selected Java executable',
   'Не удалось изменить состояние мода': 'Could not change the mod state',

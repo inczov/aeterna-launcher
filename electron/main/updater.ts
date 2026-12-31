@@ -1,43 +1,32 @@
-import { app } from 'electron'
-import { autoUpdater, type UpdateInfo } from 'electron-updater'
+import { app, shell } from 'electron'
+import { join } from 'node:path'
+import { downloadFile } from './util/http'
+import { T } from './util/t'
 import type { UpdateEvent, UpdatePayload, UpdateState } from '../../shared/update'
 
-import { T } from './util/t'
 export type { UpdateEvent, UpdatePayload, UpdateState }
 
-type Listener = (event: UpdateEvent) => void
-const listeners = new Set<Listener>()
+type GitHubRelease = {
+  tag_name: string
+  name: string | null
+  body: string | null
+  published_at: string | null
+  html_url: string
+  assets: { name: string; browser_download_url: string; size: number }[]
+}
 
+const RELEASE_URL = 'https://api.github.com/repos/inczov/aeterna-launcher/releases/latest'
+const listeners = new Set<(event: UpdateEvent) => void>()
 let state: UpdateState = {
   checking: false,
   downloading: false,
   downloaded: false,
   percent: 0,
   info: null,
+  latest: null,
   error: null
 }
-
-let configured = false
-
-function notesOf(info: UpdateInfo): string {
-  const notes = info.releaseNotes
-  if (!notes) return ''
-  if (typeof notes === 'string') return notes.trim()
-
-  return notes
-    .map((n) => `### ${n.version}\n${n.note ?? ''}`.trim())
-    .join('\n\n')
-    .trim()
-}
-
-function payloadOf(info: UpdateInfo): UpdatePayload {
-  return {
-    version: info.version ?? '',
-    releaseName: info.releaseName || info.version || '',
-    releaseDate: info.releaseDate || '',
-    notes: notesOf(info)
-  }
-}
+let downloadedPath: string | null = null
 
 function emit(event: UpdateEvent): void {
   for (const listener of listeners) {
@@ -48,151 +37,113 @@ function emit(event: UpdateEvent): void {
   }
 }
 
-function setState(patch: Partial<UpdateState>): void {
-  state = { ...state, ...patch }
+function versionParts(value: string): number[] | null {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(value.trim())
+  return match ? match.slice(1).map(Number) : null
 }
 
-
-export function setupUpdater(): void {
-  if (configured) return
-  configured = true
-
-
-  autoUpdater.autoInstallOnAppQuit = false
-
-  autoUpdater.autoDownload = false
-
-  autoUpdater.logger = null
-
-  autoUpdater.on('checking-for-update', () => {
-    setState({ checking: true, error: null })
-    emit({ type: 'checking' })
-  })
-
-  autoUpdater.on('update-available', (info) => {
-    const payload = payloadOf(info)
-    setState({ checking: false, downloading: false, downloaded: false, percent: 0, info: payload })
-    emit({ type: 'available', info: payload })
-  })
-
-  autoUpdater.on('update-not-available', () => {
-    setState({ checking: false, downloading: false, downloaded: false, percent: 0, info: null })
-    emit({ type: 'not-available' })
-  })
-
-  autoUpdater.on('download-progress', (progress) => {
-    const percent = Math.max(0, Math.min(100, Math.round(progress.percent)))
-    setState({ downloading: true, percent })
-    emit({
-      type: 'progress',
-      percent,
-      transferred: progress.transferred,
-      total: progress.total
-    })
-  })
-
-  autoUpdater.on('update-downloaded', (info) => {
-    const payload = payloadOf(info)
-    setState({ checking: false, downloading: false, downloaded: true, percent: 100, info: payload })
-    emit({ type: 'downloaded', info: payload })
-  })
-
-  autoUpdater.on('error', (err) => {
-    const message = explainError(err)
-    setState({ checking: false, downloading: false, error: message })
-    emit({ type: 'error', message })
-  })
-}
-
-
-function explainError(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err)
-
-  const status = /\b(4\d\d|5\d\d)\b/.exec(raw)
-  const code = raw.match(/"error":\s*"([^"]+)"/)?.[1]
-  const name = raw.match(/HttpError:\s*(\d+)/)?.[1]
-
-  if (status || name) {
-    const n = name ?? status?.[1] ?? '?'
-    if (n === '404') {
-      return T('Сервер обновлений не отдал релиз (404). Если репозиторий приватный, нужна авторизация - иначе сделайте репозиторий публичным.')
-    }
-    if (n === '401' || n === '403') {
-      return T('Нет доступа к релизам. Для приватного репозитория нужен токен с правом repo.')
-    }
-    if (n === '403' || n === '429') {
-      return T('GitHub временно не отвечает на запрос обновлений. Попробуй позже.')
-    }
-    return T('Не удалось проверить обновления: GitHub вернул {n}.', { n })
+function newerThan(remote: string, local: string): boolean {
+  const a = versionParts(remote)
+  const b = versionParts(local)
+  if (!a || !b) throw new Error(T('Не удалось сравнить версии лаунчера'))
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i]
   }
-
-  if (code) {
-    return T('Не удалось проверить обновления: {code}', { code })
-  }
-
-  return raw.length > 220 ? `${raw.slice(0, 220)}…` : raw
+  return false
 }
-
 
 export async function checkForUpdates(): Promise<void> {
-  if (!app.isPackaged) {
-    const message =
-      T('Проверка обновлений работает только в собранном приложении: в режиме разработки сервера обновлений нет.')
-    setState({ checking: false, error: message })
-    emit({ type: 'unsupported', message })
-    return
-  }
-
+  if (state.checking || state.downloading) return
+  state = { ...state, checking: true, error: null }
+  emit({ type: 'checking' })
   try {
-    await autoUpdater.checkForUpdates()
-  } catch (err) {
-    const message = explainError(err)
-    setState({ checking: false, error: message })
+    const response = await fetch(RELEASE_URL, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Aeterna-Launcher' },
+      signal: AbortSignal.timeout(20000)
+    })
+    if (!response.ok) throw new Error(`GitHub: HTTP ${response.status}`)
+    const release = await response.json() as GitHubRelease
+    const installer = release.assets.find((asset) => /^Aeterna-Setup-.*\.exe$/i.test(asset.name))
+      ?? release.assets.find((asset) => /\.exe$/i.test(asset.name))
+    const info: UpdatePayload = {
+      version: release.tag_name.replace(/^v/, ''),
+      releaseName: release.name || release.tag_name,
+      releaseDate: release.published_at || '',
+      notes: release.body || '',
+      releaseUrl: release.html_url,
+      installerUrl: installer?.browser_download_url,
+      installerSize: installer?.size
+    }
+    const available = newerThan(info.version, app.getVersion())
+    const sameDownload = state.info?.version === info.version && Boolean(downloadedPath)
+    if (!sameDownload) downloadedPath = null
+    state = {
+      ...state, checking: false, latest: info, info: available ? info : null,
+      downloaded: available && sameDownload, percent: available && sameDownload ? 100 : 0
+    }
+    emit({ type: 'release', info })
+    emit(available ? { type: 'available', info } : { type: 'not-available' })
+    if (available && sameDownload) emit({ type: 'downloaded', info })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    state = { ...state, checking: false, error: message }
     emit({ type: 'error', message })
   }
 }
-
 
 export async function downloadUpdate(): Promise<void> {
-  if (!app.isPackaged) {
-    emit({
-      type: 'unsupported',
-      message: T('Скачивание обновлений работает только в собранном приложении.')
-    })
-    return
-  }
+  if (state.downloading || state.downloaded) return
+  const info = state.info
   try {
-    setState({ downloading: true, percent: 0, error: null })
-    await autoUpdater.downloadUpdate()
-  } catch (err) {
-    const message = explainError(err)
-    setState({ downloading: false, error: message })
+    if (!app.isPackaged || process.platform !== 'win32') {
+      throw new Error(T('Установка обновлений доступна в собранной версии для Windows'))
+    }
+    if (!info?.installerUrl || !versionParts(info.version)) {
+      throw new Error(T('В релизе GitHub нет установщика Windows'))
+    }
+    state = { ...state, downloading: true, percent: 0, error: null }
+    const path = join(app.getPath('temp'), 'Aeterna-Updates', `Aeterna-Setup-${info.version}.exe`)
+    let received = 0
+    await downloadFile({
+      url: info.installerUrl,
+      dest: path,
+      expectedSize: info.installerSize,
+      onBytes: (bytes) => {
+        received += bytes
+        const total = info.installerSize || 0
+        const percent = total ? Math.min(99, Math.round(received / total * 100)) : 0
+        state = { ...state, percent }
+        emit({ type: 'progress', percent, transferred: received, total })
+      }
+    })
+    downloadedPath = path
+    state = { ...state, downloading: false, downloaded: true, percent: 100 }
+    emit({ type: 'downloaded', info })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    state = { ...state, downloading: false, error: message }
     emit({ type: 'error', message })
   }
 }
 
-
-export function installUpdate(): void {
-  if (!app.isPackaged) {
-    emit({
-      type: 'unsupported',
-      message: T('Установка обновлений работает только в собранном приложении.')
-    })
-    return
+export async function installUpdate(): Promise<void> {
+  if (!downloadedPath || !state.downloaded) return
+  try {
+    const error = await shell.openPath(downloadedPath)
+    if (error) throw new Error(error)
+    setTimeout(() => app.quit(), 300)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    state = { ...state, error: message }
+    emit({ type: 'error', message })
   }
-
-  setImmediate(() => autoUpdater.quitAndInstall())
 }
-
 
 export function updaterState(): UpdateState {
   return state
 }
 
-
-export function onUpdateEvent(listener: Listener): () => void {
+export function onUpdateEvent(listener: (event: UpdateEvent) => void): () => void {
   listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  return () => { listeners.delete(listener) }
 }

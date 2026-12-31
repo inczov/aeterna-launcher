@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { useUpdates } from '@/store/updates'
 import { useUi } from '@/store/ui'
 import { sfx } from '@/lib/sound'
+import { releaseSummary } from '@/lib/release'
 
 import { T } from '@/lib/t'
 export function UpdateBanner(): JSX.Element | null {
@@ -46,7 +47,7 @@ export function UpdateBanner(): JSX.Element | null {
               ? T('Скачиваем обновление… {percent}%', { percent })
               : downloaded
                 ? T('Обновление скачано - осталось перезапустить лаунчер')
-                : T('Новые сборки, моды и починки уже внутри')}
+                : releaseSummary(info.notes) || T('Доступно обновление')}
           </div>
         </div>
 

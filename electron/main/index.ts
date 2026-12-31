@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { notifyAccountsChanged, registerIpc, setMainWindow } from './ipc'
 import { autoRefreshAccounts } from './auth/profile'
-import { checkForUpdates, setupUpdater } from './updater'
+import { checkForUpdates } from './updater'
 import { loadConfig } from './store/config'
 import {
   connectDiscord,
@@ -310,7 +310,6 @@ if (app.isPackaged && !process.argv.includes(SUPERVISED_ARG)) {
     setMainLanguage((await loadConfig()).language)
     registerWindowIpc()
     registerIpc()
-    setupUpdater()
     mainWindow = createWindow()
     setMainWindow(mainWindow)
 
@@ -329,6 +328,12 @@ if (app.isPackaged && !process.argv.includes(SUPERVISED_ARG)) {
         if (autoUpdate) void checkForUpdates()
       })
     }, 30000)
+
+    setInterval(() => {
+      void loadConfig().then(({ autoUpdate }) => {
+        if (autoUpdate) void checkForUpdates()
+      })
+    }, 4 * 60 * 60 * 1000).unref()
 
 
 

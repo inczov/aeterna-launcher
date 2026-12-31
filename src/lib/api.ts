@@ -789,6 +789,7 @@ const EMPTY_UPDATE_STATE: UpdateState = {
   downloaded: false,
   percent: 0,
   info: null,
+  latest: null,
   error: null
 }
 

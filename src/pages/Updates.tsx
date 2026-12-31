@@ -13,6 +13,8 @@ import { PageHeader, EmptyState } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { useUpdates } from '@/store/updates'
 import { sfx } from '@/lib/sound'
+import { shellApi } from '@/lib/api'
+import { releaseSummary } from '@/lib/release'
 
 import { T } from '@/lib/t'
 function Changelog({ notes }: { notes: string }): JSX.Element {
@@ -80,7 +82,12 @@ export function Updates(): JSX.Element {
     return off
   }, [listen, refresh])
 
-  const { checking, downloading, downloaded, percent, info, error, checked } = state
+  useEffect(() => {
+    const state = useUpdates.getState()
+    if (!state.latest && !state.checking) void state.check()
+  }, [])
+
+  const { checking, downloading, downloaded, percent, info, latest, error, checked } = state
 
   return (
     <div className="h-full overflow-y-auto p-5">
@@ -119,7 +126,7 @@ export function Updates(): JSX.Element {
             </div>
 
             <h2 className="display mt-3 text-[30px] leading-tight">{T('Версия {v}', { v: info.releaseName || info.version })}</h2>
-            <p className="mt-1.5 max-w-[56ch] text-[12.5px] leading-relaxed text-[var(--text-dim)]">{T('Обновление принесёт свежие сборки, каталог модов и починки. Лаунчер перезапустится сам - игру можно будет запустить снова после перезагрузки.')}</p>
+            <p className="mt-1.5 max-w-[56ch] text-[12.5px] leading-relaxed text-[var(--text-dim)]">{releaseSummary(info.notes)}</p>
 
 
             {info.notes && (
@@ -132,6 +139,7 @@ export function Updates(): JSX.Element {
             )}
 
 
+            {info.releaseUrl && <Button variant="ghost" size="sm" onClick={() => void shellApi.open(info.releaseUrl!)}>{T('Открыть релиз на GitHub')}</Button>}
             <div className="mt-5">
               {downloading ? (
                 <div>
@@ -196,6 +204,15 @@ export function Updates(): JSX.Element {
             >{T('Проверить сейчас')}</Button>
           }
         />
+      )}
+
+      {!info && latest && (
+        <section className="panel mt-4 rounded-[16px] p-5">
+          <div className="text-[13px] text-[var(--text-mute)]">{T('Последний релиз GitHub')}</div>
+          <h2 className="mt-1 text-[20px] font-medium">{latest.releaseName || latest.version}</h2>
+          <p className="mt-2 text-[13px] text-[var(--text-dim)]">{releaseSummary(latest.notes)}</p>
+          {latest.releaseUrl && <Button variant="ghost" size="sm" onClick={() => void shellApi.open(latest.releaseUrl!)}>{T('Открыть релиз на GitHub')}</Button>}
+        </section>
       )}
 
 

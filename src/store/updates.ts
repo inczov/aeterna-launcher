@@ -23,6 +23,7 @@ export const useUpdates = create<UpdatesStore>()((set) => ({
   downloaded: false,
   percent: 0,
   info: null,
+  latest: null,
   error: null,
   checked: false,
 
@@ -31,6 +32,9 @@ export const useUpdates = create<UpdatesStore>()((set) => ({
       switch (event.type) {
         case 'checking':
           set({ checking: true, error: null, checked: true })
+          break
+        case 'release':
+          set({ latest: event.info })
           break
         case 'not-available':
           set({ checking: false, downloading: false, downloaded: false, percent: 0, info: null, checked: true })

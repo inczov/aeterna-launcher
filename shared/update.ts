@@ -9,6 +9,9 @@ export interface UpdatePayload {
   releaseDate: string
 
   notes: string
+  releaseUrl?: string
+  installerUrl?: string
+  installerSize?: number
 }
 
 export interface UpdateState {
@@ -22,12 +25,14 @@ export interface UpdateState {
   percent: number
 
   info: UpdatePayload | null
+  latest: UpdatePayload | null
 
   error: string | null
 }
 
 export type UpdateEvent =
   | { type: 'checking' }
+  | { type: 'release'; info: UpdatePayload }
   | { type: 'not-available' }
   | { type: 'available'; info: UpdatePayload }
   | { type: 'progress'; percent: number; transferred: number; total: number }
