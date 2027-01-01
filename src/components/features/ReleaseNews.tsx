@@ -38,6 +38,7 @@ export function ReleaseNews(): JSX.Element {
   const lang = useLanguage()
   const info = useUpdates((s) => s.info)
   const downloading = useUpdates((s) => s.downloading)
+  const installing = useUpdates((s) => s.installing)
   const downloaded = useUpdates((s) => s.downloaded)
   const percent = useUpdates((s) => s.percent)
   const download = useUpdates((s) => s.download)
@@ -163,6 +164,7 @@ export function ReleaseNews(): JSX.Element {
                       <div className="mt-2.5 pl-3.5">
                         <UpdateAction
                           downloading={downloading}
+                          installing={installing}
                           downloaded={downloaded}
                           percent={percent}
                           onDownload={() => void download()}
@@ -213,6 +215,7 @@ export function ReleaseNews(): JSX.Element {
                     {release.tag_name === updateTag && (
                       <UpdateAction
                         downloading={downloading}
+                        installing={installing}
                         downloaded={downloaded}
                         percent={percent}
                         onDownload={() => void download()}
@@ -257,6 +260,7 @@ export function ReleaseNews(): JSX.Element {
 
 function UpdateAction({
   downloading,
+  installing,
   downloaded,
   percent,
   onDownload,
@@ -264,12 +268,21 @@ function UpdateAction({
   onDetails
 }: {
   downloading: boolean
+  installing: boolean
   downloaded: boolean
   percent: number
   onDownload: () => void
   onInstall: () => void
   onDetails?: () => void
 }): JSX.Element {
+  if (installing) {
+    return (
+      <div className="flex w-full max-w-[220px] items-center gap-2 text-[11px] text-[var(--text-dim)]">
+        <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
+        <span>{T('Устанавливаем обновление…')}</span>
+      </div>
+    )
+  }
   if (downloading) {
     return (
       <div className="flex w-full max-w-[220px] items-center gap-2 text-[11px] text-[var(--text-dim)]">

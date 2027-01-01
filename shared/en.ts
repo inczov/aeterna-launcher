@@ -810,4 +810,6 @@ export const EN: Record<string, string> = {
   'Поддерживаются только файлы для этой папки сборки.': 'Only files supported by this build folder are accepted.',
   'Добавлено в «{name}»: {n}': 'Added to "{name}": {n}',
   'Пропущено файлов: {n}': 'Skipped files: {n}',
+  'Устанавливаем…': 'Installing…',
+  'Устанавливаем обновление…': 'Installing update…',
 }

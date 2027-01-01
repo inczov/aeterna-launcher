@@ -22,6 +22,8 @@ export interface UpdateState {
 
   downloaded: boolean
 
+  installing: boolean
+
   percent: number
 
   info: UpdatePayload | null

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import {
   CheckCircle2,
   CloudDownload,
+  LoaderCircle,
   RefreshCw,
   RotateCw,
   Sparkles,
@@ -87,7 +88,7 @@ export function Updates(): JSX.Element {
     if (!state.latest && !state.checking) void state.check()
   }, [])
 
-  const { checking, downloading, downloaded, percent, info, latest, error, checked } = state
+  const { checking, downloading, installing, downloaded, percent, info, latest, error, checked } = state
 
   return (
     <div className="h-full overflow-y-auto p-5">
@@ -159,6 +160,10 @@ export function Updates(): JSX.Element {
                     />
                   </div>
                 </div>
+              ) : installing ? (
+                <Button variant="soft" size="lg" disabled icon={<LoaderCircle className="size-4" />}>
+                  {T('Устанавливаем обновление…')}
+                </Button>
               ) : downloaded ? (
                 <Button
                   variant="primary"

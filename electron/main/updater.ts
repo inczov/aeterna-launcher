@@ -1,5 +1,7 @@
 import { app, shell } from 'electron'
-import { join } from 'node:path'
+import { spawn } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { writeFile } from 'node:fs/promises'
 import { downloadFile } from './util/http'
 import { T } from './util/t'
 import type { UpdateEvent, UpdatePayload, UpdateState } from '../../shared/update'
@@ -21,6 +23,7 @@ let state: UpdateState = {
   checking: false,
   downloading: false,
   downloaded: false,
+  installing: false,
   percent: 0,
   info: null,
   latest: null,
@@ -127,11 +130,43 @@ export async function downloadUpdate(): Promise<void> {
 }
 
 export async function installUpdate(): Promise<void> {
-  if (!downloadedPath || !state.downloaded) return
+  const installerPath = downloadedPath
+  if (!state.downloaded || !installerPath) return
+  if (process.platform !== 'win32' || !app.isPackaged) {
+    try {
+      const error = await shell.openPath(installerPath)
+      if (error) throw new Error(error)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      state = { ...state, error: message }
+      emit({ type: 'error', message })
+    }
+    return
+  }
   try {
-    const error = await shell.openPath(downloadedPath)
-    if (error) throw new Error(error)
-    setTimeout(() => app.quit(), 300)
+    const exePath = app.getPath('exe')
+    const exeDir = dirname(exePath)
+    const scriptPath = join(app.getPath('temp'), 'Aeterna-Update.cmd')
+    const pidToken = String(process.pid)
+    const batch = [
+      '@echo off',
+      ':wait',
+      `tasklist /FI "PID eq ${pidToken}" /NH | findstr /I /C:"${pidToken}"`,
+      'if errorlevel 1 goto install',
+      'ping -n 1 127.0.0.1 >nul',
+      'goto wait',
+      ':install',
+      `"${installerPath}" /S /D="${exeDir}"`,
+      `start "" "${exePath}"`
+    ].join('\r\n')
+    await writeFile(scriptPath, batch, 'utf8')
+    const child = spawn('cmd.exe', ['/d', '/c', scriptPath], {
+      detached: true,
+      windowsHide: true,
+      stdio: 'ignore'
+    })
+    child.unref()
+    app.exit(0)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     state = { ...state, error: message }

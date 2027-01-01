@@ -797,6 +797,7 @@ const EMPTY_UPDATE_STATE: UpdateState = {
   checking: false,
   downloading: false,
   downloaded: false,
+  installing: false,
   percent: 0,
   info: null,
   latest: null,

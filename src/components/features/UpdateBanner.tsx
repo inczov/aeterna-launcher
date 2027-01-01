@@ -11,6 +11,7 @@ export function UpdateBanner(): JSX.Element | null {
   const info = useUpdates((s) => s.info)
   const downloading = useUpdates((s) => s.downloading)
   const downloaded = useUpdates((s) => s.downloaded)
+  const installing = useUpdates((s) => s.installing)
   const percent = useUpdates((s) => s.percent)
   const download = useUpdates((s) => s.download)
   const install = useUpdates((s) => s.install)
@@ -40,13 +41,19 @@ export function UpdateBanner(): JSX.Element | null {
           <div className="mt-0.5 truncate text-[12px] text-[var(--text-dim)]">
             {downloading
               ? T('Скачиваем обновление… {percent}%', { percent })
-              : downloaded
-                ? T('Обновление скачано - нажмите «Перезапустить и обновить»')
-                : releaseSummary(info.notes) || T('Доступно обновление')}
+              : installing
+                ? T('Устанавливаем обновление…')
+                : downloaded
+                  ? T('Обновление скачано - нажмите «Перезапустить и обновить»')
+                  : releaseSummary(info.notes) || T('Доступно обновление')}
           </div>
         </div>
 
-        {downloaded ? (
+        {installing ? (
+          <Button variant="soft" size="sm" className="shrink-0" disabled icon={<CloudDownload className="size-4" />}>
+            {T('Устанавливаем обновление…')}
+          </Button>
+        ) : downloaded ? (
           <Button
             variant="primary"
             size="sm"
