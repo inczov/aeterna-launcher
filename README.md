@@ -1,6 +1,6 @@
 # Aeterna Launcher
 
-Aeterna Launcher — независимый русскоязычный лаунчер для Minecraft: Java Edition. Он объединяет запуск игры, отдельные папки для сборок, установку модов, выбор аккаунта и проверку обновлений.
+Aeterna Launcher - независимый русскоязычный лаунчер для Minecraft: Java Edition.
 
 ## Возможности
 
