@@ -1,4 +1,4 @@
-import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { Check, ChevronDown } from 'lucide-react'
 import clsx from 'clsx'
@@ -83,6 +83,15 @@ export function Slider({
     target.set(pct)
   }, [pct, target])
 
+  const ticks = useMemo(() => {
+    const steps = Math.max(1, Math.round((max - min) / step))
+    const values = Array.from({ length: 4 }, (_, i) =>
+      Number((min + Math.floor((steps * i) / 4) * step).toFixed(2))
+    )
+    values.push(Number((min + steps * step).toFixed(2)))
+    return [...new Set(values)]
+  }, [min, max, step])
+
   return (
     <div className={clsx('flex items-center gap-4', className)}>
       <div className="relative flex-1">
@@ -132,8 +141,8 @@ export function Slider({
         </div>
 
         <div className="mt-1 flex justify-between px-1 text-[10px] tabular-nums text-[var(--text-mute)]">
-          {[0, 0.25, 0.5, 0.75, 1].map((fraction) => (
-            <span key={fraction}>{Number((min + (max - min) * fraction).toFixed(2))}</span>
+          {ticks.map((tick) => (
+            <span key={tick}>{format ? format(tick) : tick}</span>
           ))}
         </div>
       </div>

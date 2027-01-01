@@ -382,7 +382,8 @@ export function registerIpc(): void {
       details: typeof payload?.details === 'string' ? payload.details : undefined,
       state: typeof payload?.state === 'string' ? payload.state : undefined,
       gameVersion:
-        typeof payload?.gameVersion === 'string' ? payload.gameVersion : null
+        typeof payload?.gameVersion === 'string' ? payload.gameVersion : null,
+      playing: payload?.playing === true
     })
   })
 

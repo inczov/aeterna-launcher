@@ -38,17 +38,19 @@ export interface LaunchResult {
 export type LogListener = (line: { level: 'INFO' | 'WARN' | 'ERROR'; text: string }) => void
 
 let process_: ChildProcess | null = null
+let stopping_ = false
 
-export const isRunning = (): boolean => process_ !== null && !process_.killed
+export const isRunning = (): boolean => process_ !== null && !process_.killed && !stopping_
 
 export function stopGame(): boolean {
-  if (!process_) return false
   const child = process_
-  if (process.platform === 'win32' && process_.pid) {
-    const killer = spawn('taskkill', ['/PID', String(process_.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+  if (!child) return false
+  stopping_ = true
+  if (process.platform === 'win32' && child.pid) {
+    const killer = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
     killer.on('error', () => child.kill())
   } else {
-    process_.kill()
+    child.kill()
   }
   return true
 }
@@ -184,6 +186,7 @@ export async function launchGame(
     stopServerWatcher()
     onLog({ level: 'ERROR', text: T('Не удалось запустить: {message}', { message: err.message }) })
     process_ = null
+    stopping_ = false
     onExit(null)
   })
 
@@ -193,6 +196,7 @@ export async function launchGame(
 
     void ensureAeternaServer(layout.gameDir).catch(() => undefined)
     process_ = null
+    stopping_ = false
     onLog({
       level: code === 0 ? 'INFO' : 'WARN',
       text: code === 0 ? T('Игра закрыта') : T('Игра завершилась с кодом {code}', { code })

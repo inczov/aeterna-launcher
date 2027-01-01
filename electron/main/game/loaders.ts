@@ -248,7 +248,7 @@ async function runModdedInstaller(
     {
       name: `${group}:${artifact}:${profile.id}:client`,
       downloads: {
-        artifact: { path: rel, url: `${host}/${rel}`, sha1: '', size: 0 }
+        artifact: { path: rel, url: `${host}/${rel}` }
       }
     } as NonNullable<LoaderProfile['libraries']>[number]
   ]

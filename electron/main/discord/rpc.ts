@@ -1,5 +1,5 @@
 import { Client } from '@xhayper/discord-rpc'
-import { DISCORD_ICON_KEY } from './client-id'
+import { DISCORD_ICON_KEY, MINECRAFT_ICON_URL } from './client-id'
 
 import { T } from '../util/t'
 export interface DiscordStatus {
@@ -24,6 +24,7 @@ export interface DiscordActivity {
   state?: string
 
   gameVersion?: string | null
+  playing?: boolean
 }
 
 let client: Client | null = null
@@ -120,12 +121,22 @@ async function pushActivity(): Promise<void> {
   if (!client || !connected) return
 
   try {
+    const playing = activity.playing === true
     await client.user?.setActivity({
       name: activity.name ?? 'Aeterna Launcher',
       type: 0,
       details: activity.details ?? 'Aeterna Launcher',
-      largeImageKey: DISCORD_ICON_KEY,
-      largeImageText: 'Aeterna Launcher',
+      ...(playing
+        ? {
+            largeImageKey: MINECRAFT_ICON_URL,
+            largeImageText: activity.gameVersion
+              ? `Minecraft ${activity.gameVersion}`
+              : 'Minecraft'
+          }
+        : {
+            largeImageKey: DISCORD_ICON_KEY,
+            largeImageText: 'Aeterna Launcher'
+          }),
       startTimestamp: startedAt,
       buttons: [{ label: 'Telegram: @aeternacom', url: 'https://t.me/aeternacom' }]
     })

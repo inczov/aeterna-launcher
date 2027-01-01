@@ -236,7 +236,7 @@ export async function downloadFile(opts: DownloadOptions): Promise<number> {
 async function isValid(path: string, sha1?: string, size?: number): Promise<boolean> {
   try {
     const info = await stat(path)
-    if (size !== undefined && info.size !== size) return false
+    if (size !== undefined && size > 0 && info.size !== size) return false
     if (!sha1) return info.size > 0
     return (await sha1File(path)) === sha1
   } catch {
