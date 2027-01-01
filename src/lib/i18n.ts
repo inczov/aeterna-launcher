@@ -159,6 +159,7 @@ const RU: Record<string, string> = {
   'news.noDescription': 'Описание этого релиза пока не добавлено.',
   'news.open': 'Открыть релиз',
   'news.noDate': 'Дата не указана',
+  'news.updateReady': 'Доступно обновление',
 
   'title.close': 'Закрыть',
   'title.minimize': 'Свернуть',
@@ -461,6 +462,7 @@ const EN: Record<string, string> = {
   'news.noDescription': 'No description for this release yet.',
   'news.open': 'Open release',
   'news.noDate': 'Date not specified',
+  'news.updateReady': 'Update available',
 
   'title.close': 'Close',
   'title.minimize': 'Minimize',

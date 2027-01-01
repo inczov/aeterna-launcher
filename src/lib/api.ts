@@ -642,6 +642,16 @@ export const gameApi = {
   },
 
 
+  async importInstanceFiles(
+    gameDir: string,
+    id: string,
+    kind: BuildFileKind,
+    items: { name: string; path?: string; data?: Uint8Array }[]
+  ): Promise<{ ok: boolean; imported: number; skipped: number; names: string[]; message?: string }> {
+    if (!bridge) return { ok: false, imported: 0, skipped: items.length, names: [], message: T('Главный процесс недоступен') }
+    return bridge.game.importInstanceFiles(gameDir, id, kind, items)
+  },
+
   async openInstanceFolder(gameDir: string, id: string, key?: string): Promise<{ ok: boolean; message?: string }> {
     if (!bridge) return { ok: false, message: T('Папки нет в браузерном режиме') }
     return bridge.game.openInstanceFolder(gameDir, id, key)

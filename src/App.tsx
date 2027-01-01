@@ -10,6 +10,8 @@ import { TitleBar } from '@/components/layout/TitleBar'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { StatusBar } from '@/components/layout/StatusBar'
 import { InstallStrip } from '@/components/layout/InstallStrip'
+import { FileDropOverlay } from '@/components/features/FileDropOverlay'
+import { UpdateBanner } from '@/components/features/UpdateBanner'
 import { Home } from '@/pages/Home'
 
 const Builds = lazy(() => import('@/pages/Builds').then((m) => ({ default: m.Builds })))
@@ -28,7 +30,7 @@ import { useAccounts } from '@/store/accounts'
 import { useUpdates } from '@/store/updates'
 import { useInstaller } from '@/store/installer'
 import { useInstances } from '@/store/instances'
-import { gameApi, appApi, configApi } from '@/lib/api'
+import { gameApi, appApi, configApi, updaterApi } from '@/lib/api'
 
 let crashReportOnce: ReturnType<typeof appApi.consumeCrashReport> | null = null
 import { useDiscordPresence } from '@/lib/useDiscordPresence'
@@ -138,9 +140,31 @@ export function App(): JSX.Element {
   }, [splashOn])
 
   useEffect(() => {
+    let notified = ''
     const off = useUpdates.getState().listen()
+    const offEvents = updaterApi.subscribe((event) => {
+      if (event.type === 'available') {
+        const version = event.info.version
+        if (notified === version) return
+        notified = version
+        useUi.getState().toast({
+          tone: 'info',
+          title: T('Доступна новая версия {v}', { v: version }),
+          description: T('Обновление появилось в баннере сверху.')
+        })
+      } else if (event.type === 'downloaded') {
+        useUi.getState().toast({
+          tone: 'success',
+          title: T('Обновление скачано'),
+          description: T('Нажмите «Перезапустить и обновить» в баннере сверху.')
+        })
+      }
+    })
     idle(() => void useUpdates.getState().refresh())
-    return off
+    return () => {
+      offEvents()
+      off()
+    }
   }, [])
 
   useEffect(() => {
@@ -207,6 +231,8 @@ export function App(): JSX.Element {
 
         <CrashNotice />
 
+        <UpdateBanner />
+
         <div className="flex min-h-0 grow">
           <ErrorBoundary area={T('Меню')}>
             <Sidebar />
@@ -239,6 +265,7 @@ export function App(): JSX.Element {
 
         <Toasts />
         <Onboarding />
+        <FileDropOverlay />
         {splashOn && <Splash />}
       </div>
     </ErrorBoundary>

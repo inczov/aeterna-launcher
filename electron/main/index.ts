@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { notifyAccountsChanged, registerIpc, setMainWindow } from './ipc'
 import { autoRefreshAccounts } from './auth/profile'
-import { checkForUpdates } from './updater'
+import { checkForUpdates, downloadUpdate, updaterState } from './updater'
 import { loadConfig } from './store/config'
 import {
   connectDiscord,
@@ -324,10 +324,16 @@ if (app.isPackaged && !process.argv.includes(SUPERVISED_ARG)) {
 
 
     setTimeout(() => {
-      void loadConfig().then(({ autoUpdate }) => {
-        if (autoUpdate) void checkForUpdates()
-      })
-    }, 30000)
+      void loadConfig().then(async ({ autoUpdate }) => {
+        if (!autoUpdate) return
+        await checkForUpdates()
+        if (!app.isPackaged || process.platform !== 'win32') return
+        if (!updaterState().info) return
+        const win = mainWindow
+        if (!win || win.isDestroyed() || !win.isVisible() || win.isMinimized()) return
+        await downloadUpdate()
+      }).catch(() => undefined)
+    }, 2500)
 
     setInterval(() => {
       void loadConfig().then(({ autoUpdate }) => {

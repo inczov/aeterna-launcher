@@ -37,7 +37,6 @@ export function Sidebar(): JSX.Element {
   const page = useUi((s) => s.page)
   const go = useUi((s) => s.go)
   const updateInfo = useUpdates((s) => s.info)
-  const updateDownloaded = useUpdates((s) => s.downloaded)
   const lang = useLanguage()
   const t = (key: string): string => tr(lang, key)
   const [collapsed, setCollapsed] = useState(false)
@@ -54,7 +53,7 @@ export function Sidebar(): JSX.Element {
       label: t('nav.updates'),
       icon: CloudDownload,
 
-      dot: Boolean(updateInfo) && !updateDownloaded
+      dot: Boolean(updateInfo)
     }
   ]
 

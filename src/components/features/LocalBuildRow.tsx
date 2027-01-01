@@ -18,6 +18,8 @@ import type { Instance } from '@/types'
 import { Button, IconButton } from '@/components/ui/Button'
 import { Menu } from '@/components/ui/Menu'
 import { pluralize } from '@/lib/format'
+import { collectDropItems, type DropItem } from '@/lib/fileDrop'
+import { useUi } from '@/store/ui'
 
 import { T } from '@/lib/t'
 export function LocalBuildRow({
@@ -35,6 +37,7 @@ export function LocalBuildRow({
   onExport,
   onRemove,
   onMove,
+  onDropFiles,
   onSelectActive,
   active
 }: {
@@ -56,6 +59,7 @@ export function LocalBuildRow({
   onExport: () => void
   onRemove: () => void
   onMove: (from: number, to: number) => void
+  onDropFiles: (items: DropItem[]) => void
   onSelectActive: () => void
 }): JSX.Element {
   return (
@@ -69,10 +73,23 @@ export function LocalBuildRow({
       }}
       onDragOver={(e) => {
         e.preventDefault()
-        e.dataTransfer.dropEffect = 'move'
+        const hasFiles = Array.from(e.dataTransfer.types).includes('Files')
+        e.dataTransfer.dropEffect = hasFiles ? 'copy' : 'move'
+        if (hasFiles) useUi.getState().setDropTarget({ instanceId: build.id, kind: 'mods' })
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          useUi.getState().setDropTarget(null)
+        }
       }}
       onDrop={(e) => {
         e.preventDefault()
+        useUi.getState().setDropTarget(null)
+        if (e.dataTransfer.files?.length) {
+          (e.nativeEvent as DragEvent & { aeternaHandled?: boolean }).aeternaHandled = true
+          void collectDropItems(e.dataTransfer).then((items) => onDropFiles(items))
+          return
+        }
         const from = Number(e.dataTransfer.getData('text/plain'))
         if (!Number.isNaN(from) && from !== index) onMove(from, index)
       }}

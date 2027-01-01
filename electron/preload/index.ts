@@ -666,6 +666,19 @@ const api = {
     ): Promise<{ ok: boolean; message?: string }> =>
       ipcRenderer.invoke('game:instance:delete-file', gameDir, id, kind, name),
 
+    importInstanceFiles: (
+      gameDir: string,
+      id: string,
+      kind: 'mods' | 'resourcepacks' | 'shaderpacks' | 'saves' | 'screenshots',
+      items: { name: string; path?: string; data?: Uint8Array }[]
+    ): Promise<{
+      ok: boolean
+      imported: number
+      skipped: number
+      names: string[]
+      message?: string
+    }> => ipcRenderer.invoke('game:instance:import-files', gameDir, id, kind, items),
+
     openInstanceFolder: (
       gameDir: string,
       id: string,

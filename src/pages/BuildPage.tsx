@@ -130,6 +130,15 @@ export function BuildPage(): JSX.Element {
     }
   }, [gameDir, instance, tab])
 
+  useEffect(() => {
+    if (!instance || !FILE_TABS.includes(tab)) {
+      useUi.getState().setDropTarget(null)
+      return
+    }
+    useUi.getState().setDropTarget({ instanceId: instance.id, kind: tab as BuildFileKind })
+    return () => useUi.getState().setDropTarget(null)
+  }, [instance?.id, tab])
+
   const install = async (): Promise<void> => {
     if (!instance) return
     setBusy('install')

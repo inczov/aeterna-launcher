@@ -1,7 +1,7 @@
 import { locale } from '@/lib/t'
 import { LANG_RELOAD_KEY } from '@/store/settings'
 import { create } from 'zustand'
-import type { LaunchState, LogLine, PageId, Toast } from '@/types'
+import type { BuildFileKind, LaunchState, LogLine, PageId, Toast } from '@/types'
 import type { CrashReport } from '../../electron/preload/index'
 import { sfx } from '@/lib/sound'
 
@@ -26,6 +26,9 @@ interface UiStore {
   consumeLaunch: (request: number) => void
 
   buildId: string | null
+
+  dropTarget: { instanceId: string; kind: BuildFileKind } | null
+  setDropTarget: (target: { instanceId: string; kind: BuildFileKind } | null) => void
 
   crashReport: CrashReport | null
   setCrashReport: (report: CrashReport | null) => void
@@ -90,6 +93,8 @@ export const useUi = create<UiStore>()((set, get) => ({
   consumeLaunch: (request) => set((s) => s.launchRequest === request ? { launchRequest: 0 } : {}),
 
   buildId: null,
+  dropTarget: null,
+  setDropTarget: (dropTarget) => set({ dropTarget }),
   crashReport: null,
   setCrashReport: (report) => set({ crashReport: report }),
   dismissCrashReport: () => set({ crashReport: null }),

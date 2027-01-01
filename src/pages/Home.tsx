@@ -3,7 +3,6 @@ import { SocialLinks } from '@/components/common/SocialLinks'
 import { ReleaseNews } from '@/components/features/ReleaseNews'
 import { CardSnow } from '@/components/common/CardSnow'
 import { LogoMark } from '@/components/Logo'
-import { UpdateBanner } from '@/components/features/UpdateBanner'
 import { Button } from '@/components/ui/Button'
 import { useSettings } from '@/store/settings'
 import { useUi } from '@/store/ui'
@@ -59,8 +58,6 @@ export function Home(): JSX.Element {
     <div className="h-full overflow-y-auto xl:overflow-hidden">
       <div className="grid grid-cols-1 gap-5 p-5 xl:h-full xl:grid-cols-[minmax(0,1fr)_318px]">
         <div className="flex min-w-0 flex-col gap-5 xl:min-h-0">
-
-          <UpdateBanner />
 
           <div className="relative flex min-h-0 flex-1">
             <section className="glass-panel group relative isolate flex h-full w-full flex-col justify-center overflow-hidden rounded-[22px] p-7">

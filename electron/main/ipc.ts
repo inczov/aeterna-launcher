@@ -1,8 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { existsSync } from 'node:fs'
-import { mkdir } from 'node:fs/promises'
+import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
-import { isAbsolute, join, relative } from 'node:path'
+import { basename, isAbsolute, join, relative } from 'node:path'
 import AdmZip from 'adm-zip'
 import {
   createOfflineAccount,
@@ -37,6 +37,7 @@ import { loaderVersions, type LoaderId } from './game/loaders'
 import { fetchJson } from './util/http'
 import { skinUrl } from './util/skin'
 import { safeExternalUrl } from './util/url'
+import { safeJoin, safeSegment } from './util/safe-path'
 import { RateLimiter } from './util/rate-limit'
 import {
   cancelInstall,
@@ -76,6 +77,14 @@ import { clearCrashReport, consumeCrashReport, recordCrashReport } from './crash
 
 import { T, setMainLanguage } from './util/t'
 const send = (win: BrowserWindow | null, channel: string, payload: unknown): void => {  if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
+}
+
+const DROP_EXTENSIONS: Record<BuildFileKind, string[]> = {
+  mods: ['.jar', '.zip', '.jar.disabled', '.zip.disabled'],
+  resourcepacks: ['.zip'],
+  shaderpacks: ['.zip'],
+  saves: ['.zip'],
+  screenshots: ['.png', '.jpg', '.jpeg', '.webp']
 }
 
 let boundMainWindow: BrowserWindow | null = null
@@ -1107,6 +1116,64 @@ export function registerIpc(): void {
     }
   )
 
+
+  ipcMain.handle(
+    'game:instance:import-files',
+    async (
+      _e,
+      gameDir: string,
+      id: string,
+      kind: BuildFileKind,
+      items: { name: string; path?: string; data?: Uint8Array }[]
+    ) => {
+      try {
+        const dir = resolveDir(gameDir, id)
+        const target = buildFolderPath(dir, kind)
+        if (!target) throw new Error(T('Неизвестная папка сборки'))
+        if (!Array.isArray(items) || items.length === 0) {
+          return { ok: true as const, imported: 0, skipped: 0, names: [] as string[] }
+        }
+        await mkdir(target, { recursive: true })
+        const allowed = DROP_EXTENSIONS[kind] ?? []
+        const imported: string[] = []
+        let skipped = 0
+        for (const item of items) {
+          const clean = safeSegment(basename(String(item?.name ?? item?.path ?? '')), '')
+          if (!clean) { skipped++; continue }
+          const lower = clean.toLowerCase()
+          if (allowed.length && !allowed.some((ext) => lower.endsWith(ext))) { skipped++; continue }
+          let dest = safeJoin(target, clean)
+          if (!dest) { skipped++; continue }
+          const data = item?.data instanceof Uint8Array ? Buffer.from(item.data) : null
+          if (!item?.path && !data) { skipped++; continue }
+          let suffix = 0
+          while (dest && existsSync(dest) && suffix < 50) {
+            suffix++
+            const dot = clean.lastIndexOf('.')
+            const candidate = dot > 0
+              ? `${clean.slice(0, dot)} (${suffix})${clean.slice(dot)}`
+              : `${clean} (${suffix})`
+            dest = safeJoin(target, candidate)
+          }
+          if (!dest || existsSync(dest)) { skipped++; continue }
+          if (data) await writeFile(dest, data)
+          else {
+            const info = await stat(item.path as string)
+            if (!info.isFile()) { skipped++; continue }
+            await copyFile(item.path as string, dest)
+          }
+          imported.push(basename(dest))
+        }
+        if (kind === 'mods' && imported.length) {
+          const stats = await getBuildStats(dir)
+          await updateInstanceMeta(gameDir, id, { mods: stats.mods })
+        }
+        return { ok: true as const, imported: imported.length, skipped, names: imported }
+      } catch (err) {
+        return fail(err)
+      }
+    }
+  )
 
   ipcMain.handle('game:instance:open', async (_e, gameDir: string, id: string, key?: string) => {
     try {

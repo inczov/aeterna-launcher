@@ -10,6 +10,7 @@ import { CreateBuildModal } from '@/components/features/CreateBuildModal'
 import { EditBuildModal } from '@/components/features/EditBuildModal'
 import { ModpackPicker } from '@/components/features/ModpackPicker'
 import { LocalBuildRow } from '@/components/features/LocalBuildRow'
+import { importDroppedFiles } from '@/lib/fileDrop'
 import { useInstances } from '@/store/instances'
 import { useSettings } from '@/store/settings'
 import { useUi } from '@/store/ui'
@@ -293,6 +294,9 @@ export function Builds(): JSX.Element {
                 }}
                 onRemove={() => setBuildToRemove(build)}
                 onMove={moveBuild}
+                onDropFiles={(items) => {
+                  void importDroppedFiles(gameDir, build.id, build.name, 'mods', items)
+                }}
                 onSelectActive={() => {
                   setSetting('activeInstance', build.id)
                   toast({ tone: 'info', title: T('Выбрана сборка «{name}»', { name: build.name }) })
