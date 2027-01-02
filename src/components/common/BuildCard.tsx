@@ -1,18 +1,13 @@
+import { InstanceIcon as BuildTile } from './InstanceIcon'
 import { motion } from 'framer-motion'
 import {
-  Box,
   Check,
   Download,
-  Flame,
-  Grid2x2,
-  Hammer,
-  Layers,
   Play,
   Star,
   Users
 } from 'lucide-react'
 import clsx from 'clsx'
-import type { LucideIcon } from 'lucide-react'
 import type { Build, LoaderType } from '@/types'
 import { Button, IconButton } from '@/components/ui/Button'
 import { useLibrary } from '@/store/library'
@@ -21,15 +16,7 @@ import { sfx } from '@/lib/sound'
 import { formatCount, formatExact, pluralize } from '@/lib/format'
 
 import { T } from '@/lib/t'
-export const LOADER_ICON: Record<LoaderType, LucideIcon> = {
-  Fabric: Layers,
-  Forge: Hammer,
-  NeoForge: Flame,
-  Quilt: Grid2x2,
-  ForgeOptiFine: Hammer,
-  FabricOptiFine: Layers,
-  Vanilla: Box
-}
+export { BuildTile }
 
 export const LOADER_COLOR: Record<LoaderType, string> = {
   Fabric: '#8b7bf7',
@@ -41,77 +28,6 @@ export const LOADER_COLOR: Record<LoaderType, string> = {
   Vanilla: '#9aa0b5'
 }
 
-export function BuildTile({
-  build,
-  size = 46
-}: {
-  build: Build
-  size?: number
-}): JSX.Element {
-  if (build.iconUrl) {
-    return (
-      <div
-        className="relative grid shrink-0 place-items-center overflow-hidden rounded-[12px]"
-        style={{
-          width: size,
-          height: size,
-          background: 'rgba(255,255,255,0.07)',
-          boxShadow: 'inset 0 0 0 1px var(--stroke)'
-        }}
-      >
-        <img
-          src={build.iconUrl}
-          alt=""
-          loading="lazy"
-          className="relative size-[74%] rounded-[6px] object-contain"
-          onError={(e) => {
-
-            e.currentTarget.style.display = 'none'
-          }}
-        />
-      </div>
-    )
-  }
-
-  if (build.iconBg && build.iconSymbol) {
-    return (
-      <div
-        className="relative grid shrink-0 place-items-center overflow-hidden rounded-[12px]"
-        style={{
-          width: size,
-          height: size,
-          backgroundImage: `url('./icons/${build.iconBg}.png')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          boxShadow: 'inset 0 0 0 1px var(--stroke)'
-        }}
-      >
-        <img
-          src={`./icons/${build.iconSymbol}.png`}
-          alt=""
-          className="relative object-contain"
-          style={{ width: '58%', height: '58%' }}
-        />
-      </div>
-    )
-  }
-
-  const Icon = LOADER_ICON[build.loader]
-
-  return (
-    <div
-      className="relative grid shrink-0 place-items-center overflow-hidden rounded-[12px]"
-      style={{
-        width: size,
-        height: size,
-        background: 'rgba(255,255,255,0.07)',
-        boxShadow: 'inset 0 0 0 1px var(--stroke)'
-      }}
-    >
-      <Icon className="relative size-[52%] text-[var(--text-dim)]" />
-    </div>
-  )
-}
 
 export function LoaderChip({ loader }: { loader: LoaderType }): JSX.Element {
   const color = LOADER_COLOR[loader]

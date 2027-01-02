@@ -209,7 +209,6 @@ const RU: Record<string, string> = {
   'status.accountDeleted': 'Аккаунт удалён',
   'status.holdToDelete': 'Удерживайте для удаления',
 
-  'builds.import': 'Импортировать',
   'builds.installModpack': 'Установить модпак',
   'builds.create': 'Создать сборку',
   'builds.subtitle': '{n} сборок в папке instances',
@@ -513,7 +512,6 @@ const EN: Record<string, string> = {
   'status.accountDeleted': 'Account deleted',
   'status.holdToDelete': 'Hold to delete',
 
-  'builds.import': 'Import',
   'builds.installModpack': 'Install modpack',
   'builds.create': 'Create build',
   'builds.subtitle': '{n} builds in the instances folder',

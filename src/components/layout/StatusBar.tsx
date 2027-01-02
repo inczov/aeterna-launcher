@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Box,
   Check,
   ChevronDown,
   ChevronUp,
@@ -20,7 +19,7 @@ import HoldButton from '@/components/ui/HoldButton'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Controls'
 import { Avatar } from '@/components/common/Avatar'
-import { BuildTile, LOADER_ICON } from '@/components/common/BuildCard'
+import { InstanceIcon as BuildTile } from '@/components/common/InstanceIcon'
 import { MicrosoftIcon } from '@/components/MicrosoftIcon'
 import { useAccounts } from '@/store/accounts'
 import { useInstances, useActiveInstance } from '@/store/instances'
@@ -30,7 +29,6 @@ import { useCurrentBuild } from '@/lib/useCurrentBuild'
 import { shellApi, gameApi } from '@/lib/api'
 import { sfx } from '@/lib/sound'
 import { useT } from '@/lib/i18n'
-import type { LoaderType } from '@/types'
 
 export function StatusBar(): JSX.Element {
   const t = useT()
@@ -164,33 +162,7 @@ export function StatusBar(): JSX.Element {
                   }}
                   className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-white/[0.08]"
                 >
-                  <span className="grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-[6px] bg-white/[0.06]">
-                    {b.iconUrl ? (
-                      <img
-                        src={b.iconUrl}
-                        alt=""
-                        loading="lazy"
-                        className="size-[80%] rounded-[4px] object-contain"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none'
-                        }}
-                      />
-                    ) : b.iconBg && b.iconSymbol ? (
-                      <>
-                        <span
-                          className="absolute size-full"
-                          style={{ backgroundImage: `url('/icons/${b.iconBg}.png')`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-                        />
-                        <img
-                          src={`/icons/${b.iconSymbol}.png`}
-                          alt=""
-                          className="absolute size-[45%] object-contain"
-                        />
-                      </>
-                    ) : (
-                      <InstanceIcon loader={b.loader} />
-                    )}
-                  </span>
+                  <BuildTile build={b} size={26} />
                   <span className="min-w-0 grow">
                     <span className="block truncate text-[13px] font-medium text-[var(--text)]">
                       {b.name}
@@ -518,12 +490,6 @@ export function StatusBar(): JSX.Element {
       </Modal>
     </footer>
   )
-}
-
-
-function InstanceIcon({ loader }: { loader: LoaderType }): JSX.Element {
-  const Icon = LOADER_ICON[loader] ?? Box
-  return <Icon className="size-3.5 text-[var(--text-dim)]" />
 }
 
 function ActionRow({

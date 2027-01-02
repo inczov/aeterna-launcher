@@ -1,3 +1,4 @@
+import { InstanceIcon } from '@/components/common/InstanceIcon'
 import { motion } from 'framer-motion'
 import {
   Archive,
@@ -13,7 +14,6 @@ import {
   Trash2,
   Wrench
 } from 'lucide-react'
-import clsx from 'clsx'
 import type { Instance } from '@/types'
 import { Button, IconButton } from '@/components/ui/Button'
 import { Menu } from '@/components/ui/Menu'
@@ -93,10 +93,7 @@ export function LocalBuildRow({
         const from = Number(e.dataTransfer.getData('text/plain'))
         if (!Number.isNaN(from) && from !== index) onMove(from, index)
       }}
-      className={clsx(
-        'group flex cursor-pointer items-center gap-3 rounded-[12px] border border-[var(--stroke)] bg-white/3 px-3 py-2.5',
-        'transition-colors hover:border-[var(--stroke-strong)] hover:bg-white/5'
-      )}
+      className="card card-hover group flex cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2.5"
     >
 
       <span
@@ -111,19 +108,7 @@ export function LocalBuildRow({
         <GripVertical className="size-4" />
       </span>
 
-      {build.iconUrl && (
-        <div className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-white/6">
-          <img
-            src={build.iconUrl}
-            alt=""
-            loading="lazy"
-            className="relative size-[76%] rounded-[6px] object-contain"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
-          />
-        </div>
-      )}
+      <InstanceIcon build={build} size={36} />
 
       <div className="min-w-0 grow">
         <div className="flex items-center gap-2">

@@ -1,8 +1,9 @@
+import { type IconValue } from '../../shared/instance-icon'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
-import { basename, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, isAbsolute, join, relative } from 'node:path'
 import AdmZip from 'adm-zip'
 import {
   createOfflineAccount,
@@ -48,7 +49,7 @@ import {
 } from './game/install'
 import { startSession, playtime } from './playtime'
 import { isRunning, launchGame, stopGame } from './game/launch'
-import { createInstance, deleteInstance, duplicateInstance, listInstances, instancesDirExists, resolveDir, cleanLegacyVersions, importInstanceFolder, readInstanceMeta, instanceDir, updateInstanceMeta } from './game/instances'
+import { createInstance, deleteInstance, duplicateInstance, listInstances, instancesDirExists, resolveDir, cleanLegacyVersions, readInstanceMeta, instanceDir, updateInstanceMeta } from './game/instances'
 import { installModpack } from './game/modpacks'
 import { installProjectFile, listInstalledProjects } from './game/project-files'
 import { listInstanceFolders } from './game/files'
@@ -391,8 +392,6 @@ export function registerIpc(): void {
       name: typeof payload?.name === 'string' ? payload.name : undefined,
       details: typeof payload?.details === 'string' ? payload.details : undefined,
       state: typeof payload?.state === 'string' ? payload.state : undefined,
-      gameVersion:
-        typeof payload?.gameVersion === 'string' ? payload.gameVersion : null,
       playing: payload?.playing === true
     })
   })
@@ -858,14 +857,13 @@ export function registerIpc(): void {
     async (
       _e,
       gameDir: string,
-      meta: {
+      meta: IconValue & {
         name: string
         versionId: string
         loader: string
         loaderVersion?: string
         mods: number
         modpack?: string
-        iconUrl?: string | null
       }
     ) => {
       try {
@@ -884,7 +882,7 @@ export function registerIpc(): void {
       _e,
       gameDir: string,
       id: string,
-      patch: {
+      patch: IconValue & {
         name?: string
         versionId?: string
         loader?: string
@@ -893,26 +891,10 @@ export function registerIpc(): void {
         width?: number
         height?: number
         fullscreen?: boolean
-        iconUrl?: string | null
-        iconBg?: string | null
-        iconSymbol?: string | null
       }
     ) => {
       try {
         const instance = await updateInstanceMeta(gameDir, id, patch)
-        return { ok: true as const, instance }
-      } catch (err) {
-        return fail(err)
-      }
-    }
-  )
-
-
-  ipcMain.handle(
-    'game:instance:import',
-    async (_e, gameDir: string, sourceDir: string, name?: string) => {
-      try {
-        const instance = await importInstanceFolder(gameDir, sourceDir, name)
         return { ok: true as const, instance }
       } catch (err) {
         return fail(err)
@@ -928,77 +910,6 @@ export function registerIpc(): void {
       return fail(err)
     }
   })
-
-  ipcMain.handle(
-    'game:instance:external-list',
-    async (_e, _gameDir, sourceDir: string) => {
-      try {
-        let entries: string[] = []
-        try {
-          entries = (await readdir(resolve(sourceDir), { withFileTypes: true }))
-            .filter((d) => d.isDirectory())
-            .map((d) => d.name)
-        } catch {
-          entries = []
-        }
-        const builds: { name: string; path: string }[] = []
-        for (const name of entries) {
-          const path = join(sourceDir, name)
-          let looksLike = false
-          try {
-            const top = await stat(join(path, 'loader.json'))
-            if (top.isFile()) looksLike = true
-          } catch {
-            looksLike = false
-          }
-          if (!looksLike) {
-            try {
-              await stat(join(path, 'versions'))
-              looksLike = true
-            } catch {
-              looksLike = false
-            }
-          }
-          if (!looksLike) {
-            try {
-              await stat(join(path, 'instance.json'))
-              looksLike = true
-            } catch {
-              looksLike = false
-            }
-          }
-          if (looksLike) builds.push({ name, path })
-        }
-        return { ok: true as const, builds }
-      } catch (err) {
-        return fail(err)
-      }
-    }
-  )
-
-  ipcMain.handle('game:instance:discover-external', async (_e, folder?: string) => {
-    try {
-      const { discoverLaunchers } = await import('./game/import-other')
-      const launchers = await discoverLaunchers(folder)
-      return { ok: true as const, launchers }
-    } catch (err) {
-      return fail(err)
-    }
-  })
-
-  ipcMain.handle(
-    'game:instance:import-external',
-    async (_e, gameDir: string, build: unknown, mode: 'copy' | 'direct') => {
-      try {
-        const mod = await import('./game/import-other')
-        const info = await mod.importExternalBuild(build as import('./game/import-other').ExternalBuild, mode, gameDir)
-        return { ok: true as const, instance: info }
-      } catch (err) {
-        return fail(err)
-      }
-    }
-  )
-
 
   ipcMain.handle('game:instance:duplicate', async (_e, gameDir: string, id: string) => {
     try {
@@ -1038,7 +949,7 @@ export function registerIpc(): void {
   })
 
 
-  ipcMain.handle('game:modpack:install', async (_e, gameDir: string, slug: string, iconUrl?: string) => {
+  ipcMain.handle('game:modpack:install', async (_e, gameDir: string, slug: string) => {
     const win = target()
     try {
       const instance = await installModpack(
@@ -1046,8 +957,7 @@ export function registerIpc(): void {
         slug,
         (progress) => {
           send(win, 'game:modpack-progress', progress)
-        },
-        iconUrl
+        }
       )
       return { ok: true as const, instance }
     } catch (err) {

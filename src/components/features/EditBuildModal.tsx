@@ -1,3 +1,4 @@
+import { type IconValue } from '@shared/instance-icon'
 import { IconPicker } from './IconPicker'
 import { useEffect, useState } from 'react'
 import {
@@ -51,14 +52,11 @@ export function EditBuildModal({
   open: boolean
   instance: Instance | null
   onClose: () => void
-  onSave: (patch: {
+  onSave: (patch: IconValue & {
     name: string
     versionId: string
     loader: LoaderType
     loaderVersion: string
-    iconUrl?: string | null
-    iconBg?: string | null
-    iconSymbol?: string | null
   }) => void
 }): JSX.Element {
   const gameDir = useSettings((s) => s.gameDir)
@@ -68,9 +66,7 @@ export function EditBuildModal({
   const [loader, setLoader] = useState<LoaderType>('Vanilla')
   const [loaderVersion, setLoaderVersion] = useState('')
 
-  const [iconUrl, setIconUrl] = useState<string | null>(null)
-  const [iconBg, setIconBg] = useState<string | null>(null)
-  const [iconSymbol, setIconSymbol] = useState<string | null>(null)
+  const [icon, setIcon] = useState<IconValue>({})
 
   const [versions, setVersions] = useState<McVersion[]>([])
   const [versionsError, setVersionsError] = useState<string | null>(null)
@@ -88,9 +84,7 @@ export function EditBuildModal({
     setMcVersion(instance.versionId)
     setLoader(instance.loader)
     setLoaderVersion(instance.loaderVersion ?? '')
-    setIconUrl(instance.iconUrl ?? null)
-    setIconBg(instance.iconBg ?? null)
-    setIconSymbol(instance.iconSymbol ?? null)
+    setIcon({ iconUrl: instance.iconUrl, iconBg: instance.iconBg, iconSymbol: instance.iconSymbol })
   }, [open, instance])
 
   useEffect(() => {
@@ -129,20 +123,24 @@ export function EditBuildModal({
       return
     }
     let alive = true
+    const saved = instance?.loader === loader && instance.versionId === mcVersion
+      ? instance.loaderVersion ?? ''
+      : ''
+    setLoaderVersion(saved)
+    setLoaderVersions([])
     setLoadingLoader(true)
     setLoaderError(null)
     void gameApi
       .loaderVersions(loader, mcVersion)
       .then((data) => {
         if (!alive) return
-        setLoaderVersions(data.versions)
         setLoaderError(data.ok ? null : (data.message ?? T('Источник не ответил')))
-
-
-        const keep = instance?.loaderVersion
-        const saved = keep ? data.versions.find((v) => v.version === keep) : undefined
-        const first = data.versions.find((v) => v.stable) ?? data.versions[0]
-        setLoaderVersion(saved?.version ?? first?.version ?? '')
+        const versions = data.versions
+        // Changing an icon must not upgrade the loader or require a working catalog.
+        setLoaderVersions(saved && !versions.some(v => v.version === saved)
+          ? [{ version: saved, stable: false }, ...versions]
+          : versions)
+        if (!saved) setLoaderVersion((versions.find(v => v.stable) ?? versions[0])?.version ?? '')
       })
       .catch((err: unknown) => {
         if (!alive) return
@@ -155,7 +153,7 @@ export function EditBuildModal({
     return () => {
       alive = false
     }
-  }, [open, loader, mcVersion, instance?.loaderVersion])
+  }, [open, loader, mcVersion, instance])
 
   const submit = (): void => {
     if (!instance) return
@@ -166,9 +164,7 @@ export function EditBuildModal({
       versionId: mcVersion,
       loader,
       loaderVersion: loader === 'Vanilla' ? '' : loaderVersion,
-      iconUrl: iconUrl ?? null,
-      iconBg: iconBg ?? null,
-      iconSymbol: iconSymbol ?? null
+      ...icon
     })
     onClose()
   }
@@ -177,7 +173,8 @@ export function EditBuildModal({
     Boolean(instance) &&
     name.trim().length > 0 &&
     mcVersion.length > 0 &&
-    (loader === 'Vanilla' || loaderVersion.length > 0)
+    (loader === 'Vanilla' || loaderVersion.length > 0 ||
+      (instance?.loader === loader && instance.versionId === mcVersion))
 
   return (
     <Modal
@@ -224,12 +221,7 @@ export function EditBuildModal({
         </div>
 
         <div className="mt-5">
-          <div className="mb-2.5 text-[13px] font-medium text-[var(--text)]">Иконка сборки</div>
-          <IconPicker bg={iconBg} symbol={iconSymbol} url={iconUrl} change={(bg, symbol, url) => {
-            setIconBg(bg)
-            setIconSymbol(symbol)
-            setIconUrl(url)
-          }} />
+          <IconPicker value={icon} onChange={setIcon} />
         </div>
 
         <div className="mt-5 border-t border-[var(--stroke)] pt-5">

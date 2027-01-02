@@ -1,3 +1,4 @@
+import { type IconValue } from '@shared/instance-icon'
 import { create } from 'zustand'
 import { gameApi } from '@/lib/api'
 import { useSettings } from '@/store/settings'
@@ -11,18 +12,17 @@ interface InstancesStore {
 
   dirOk: boolean | null
   refresh: () => Promise<void>
-  create: (meta: {
+  create: (meta: IconValue & {
     name: string
     versionId: string
     loader: string
     loaderVersion?: string
     mods: number
     modpack?: string
-    iconUrl?: string | null
   }) => Promise<Instance | null>
   update: (
     id: string,
-    patch: {
+    patch: IconValue & {
       name?: string
       versionId?: string
       loader?: string
@@ -33,10 +33,9 @@ interface InstancesStore {
       fullscreen?: boolean
     }
   ) => Promise<Instance | null>
-  importFolder: (sourceDir: string, name?: string) => Promise<Instance | null>
   remove: (id: string) => Promise<boolean>
   duplicate: (id: string) => Promise<Instance | null>
-  installModpack: (slug: string, iconUrl?: string | null) => Promise<Instance | null>
+  installModpack: (slug: string) => Promise<Instance | null>
 }
 
 export const useInstances = create<InstancesStore>()((set, get) => ({
@@ -108,20 +107,9 @@ export const useInstances = create<InstancesStore>()((set, get) => ({
     return reply.instance
   },
 
-  importFolder: async (sourceDir, name) => {
+  installModpack: async (slug) => {
     const gameDir = useSettings.getState().gameDir
-    const reply = await gameApi.importInstance(gameDir, sourceDir, name)
-    if (!reply.ok || !reply.instance) {
-      set({ error: reply.message ?? T('Не удалось импортировать сборку') })
-      return null
-    }
-    await get().refresh()
-    return reply.instance
-  },
-
-  installModpack: async (slug, iconUrl) => {
-    const gameDir = useSettings.getState().gameDir
-    const reply = await gameApi.installModpack(gameDir, slug, iconUrl)
+    const reply = await gameApi.installModpack(gameDir, slug)
     if (!reply.ok || !reply.instance) {
       set({ error: reply.message ?? T('Не удалось установить сборку') })
       return null

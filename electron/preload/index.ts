@@ -1,3 +1,4 @@
+import { type IconValue } from '../../shared/instance-icon'
 import { contextBridge, ipcRenderer } from 'electron'
 import type { UpdateEvent, UpdateState } from '../../shared/update'
 
@@ -70,7 +71,6 @@ export interface DiscordActivity {
   name?: string
   details?: string
   state?: string
-  gameVersion?: string | null
 }
 
 export interface AiBuildContext {
@@ -498,7 +498,7 @@ const api = {
       ok: boolean
 
       dirOk?: boolean
-      instances: {
+      instances: (IconValue & {
         id: string
         name: string
         versionId: string
@@ -508,21 +508,19 @@ const api = {
         dir: string
         installed: boolean
         modpack?: string
-        iconUrl?: string | null
-      }[]
+      })[]
       message?: string
     }> => ipcRenderer.invoke('game:instances', gameDir),
 
     createInstance: (
       gameDir: string,
-      meta: {
+      meta: IconValue & {
         name: string
         versionId: string
         loader: string
         loaderVersion?: string
         mods: number
         modpack?: string
-        iconUrl?: string | null
       }
     ): Promise<{ ok: boolean; instance?: unknown; message?: string }> =>
       ipcRenderer.invoke('game:instance:create', gameDir, meta),
@@ -530,7 +528,7 @@ const api = {
     updateInstance: (
       gameDir: string,
       id: string,
-      patch: {
+      patch: IconValue & {
         name?: string
         versionId?: string
         loader?: string
@@ -542,32 +540,6 @@ const api = {
       }
     ): Promise<{ ok: boolean; instance?: unknown; message?: string }> =>
       ipcRenderer.invoke('game:instance:update', gameDir, id, patch),
-
-    importInstance: (
-      gameDir: string,
-      sourceDir: string,
-      name?: string
-    ): Promise<{ ok: boolean; instance?: unknown; message?: string }> =>
-      ipcRenderer.invoke('game:instance:import', gameDir, sourceDir, name),
-
-    listExternalInstances: (
-      gameDir: string,
-      sourceDir: string
-    ): Promise<{ ok: boolean; builds?: { name: string; path: string }[]; message?: string }> =>
-      ipcRenderer.invoke('game:instance:external-list', gameDir, sourceDir),
-
-    discoverExternalLaunchers: (folder?: string): Promise<{
-      ok: boolean
-      launchers?: { id: string; name: string; path: string; found: boolean; builds: unknown[] }[]
-      message?: string
-    }> => ipcRenderer.invoke('game:instance:discover-external', folder),
-
-    importExternalBuild: (
-      gameDir: string,
-      build: unknown,
-      mode: 'copy' | 'direct'
-    ): Promise<{ ok: boolean; instance?: unknown; message?: string }> =>
-      ipcRenderer.invoke('game:instance:import-external', gameDir, build, mode),
 
     deleteInstance: (
       gameDir: string,
@@ -589,10 +561,9 @@ const api = {
 
     installModpack: (
       gameDir: string,
-      slug: string,
-      iconUrl?: string | null
+      slug: string
     ): Promise<{ ok: boolean; instance?: unknown; message?: string }> =>
-      ipcRenderer.invoke('game:modpack:install', gameDir, slug, iconUrl ?? undefined),
+      ipcRenderer.invoke('game:modpack:install', gameDir, slug),
 
     installProjectFile: (
       gameDir: string,

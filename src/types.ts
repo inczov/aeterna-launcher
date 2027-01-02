@@ -1,3 +1,4 @@
+import { type IconValue } from '@shared/instance-icon'
 import type { ProfileMetadata } from '../electron/preload/index'
 
 export type PageId =
@@ -15,7 +16,7 @@ export type PageId =
 
 export type LoaderType = 'Fabric' | 'Forge' | 'NeoForge' | 'Quilt' | 'ForgeOptiFine' | 'FabricOptiFine' | 'Vanilla'
 
-export interface Instance {
+export interface Instance extends IconValue {
 
   id: string
 
@@ -36,12 +37,6 @@ export interface Instance {
   installed: boolean
 
   modpack?: string
-
-  iconUrl?: string | null
-
-  iconBg?: string | null
-
-  iconSymbol?: string | null
 
   legacy?: boolean
 
@@ -135,7 +130,7 @@ export interface Account {
   hue: number
 }
 
-export interface Build {
+export interface Build extends IconValue {
   id: string
   name: string
   author: string
@@ -152,12 +147,6 @@ export interface Build {
   tags: string[]
   accent: [string, string]
   iconSeed: number
-
-  iconUrl?: string | null
-
-  iconBg?: string | null
-
-  iconSymbol?: string | null
 
   slug?: string
   installed: boolean

@@ -1,11 +1,11 @@
+import { defaultIcon, type IconValue } from '../../../shared/instance-icon'
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
-import { readJsonSafe } from '../util/http'
 import { safeSegment } from '../util/safe-path'
 import { normalizeLoader } from './loaders'
 
 import { T } from '../util/t'
-export interface InstanceMeta {
+export interface InstanceMeta extends IconValue {
 
   name: string
 
@@ -21,12 +21,7 @@ export interface InstanceMeta {
 
   modpack?: string
 
-  iconUrl?: string | null
-
   externalPath?: string
-  iconBg?: string | null
-
-  iconSymbol?: string | null
 
   lastLaunch?: number
 
@@ -102,7 +97,7 @@ export async function readInstanceMeta(dir: string): Promise<InstanceMeta | null
       externalPath: typeof parsed.externalPath === 'string' ? parsed.externalPath : undefined,
       iconUrl: parsed.iconUrl ?? null,
       iconBg: typeof parsed.iconBg === 'string' && parsed.iconBg ? parsed.iconBg : null,
-      iconSymbol: typeof parsed.iconSymbol === 'string' && parsed.iconSymbol ? parsed.iconSymbol : null,
+      iconSymbol: typeof parsed.iconSymbol === 'string' && parsed.iconSymbol ? parsed.iconSymbol : defaultIcon.iconSymbol,
       lastLaunch: typeof parsed.lastLaunch === 'number' ? parsed.lastLaunch : undefined,
       memory: typeof parsed.memory === 'number' ? parsed.memory : undefined,
       width: typeof parsed.width === 'number' ? parsed.width : undefined,
@@ -202,7 +197,9 @@ export async function createInstance(
     mods: meta.mods,
     createdAt: meta.createdAt ?? Date.now(),
     modpack: meta.modpack,
-    iconUrl: meta.iconUrl ?? null
+    iconUrl: meta.iconUrl ?? null,
+    iconBg: meta.iconBg ?? null,
+    iconSymbol: meta.iconSymbol ?? defaultIcon.iconSymbol
   }
   await writeFile(join(dir, META_FILE), JSON.stringify(full, null, 2), 'utf8')
 
@@ -228,80 +225,6 @@ export async function updateInstanceMeta(
     installed: await instanceHasGame(dir, next.versionId, next.loader, gameDir)
   }
 }
-
-
-export async function importInstanceFolder(
-  gameDir: string,
-  sourceDir: string,
-  name?: string
-): Promise<InstanceInfo> {
-  const source = resolve(sourceDir)
-  const root = instancesRoot(gameDir)
-  await mkdir(root, { recursive: true })
-
-
-  let versionId = ''
-  try {
-    const versions = await readdir(join(source, 'versions'), { withFileTypes: true })
-    const dirs = versions.filter((d) => d.isDirectory()).map((d) => d.name)
-    versionId =
-      dirs.find((d) => !/^(fabric|quilt|forge|neoforge|optifine)/i.test(d)) ?? dirs[0] ?? ''
-  } catch {
-    versionId = ''
-  }
-
-  const loaderJson = await readJsonSafe<{ id?: string; inheritsFrom?: string }>(
-    join(source, 'loader.json')
-  )
-  const loader: InstanceMeta['loader'] = loaderJson?.id?.startsWith('fabric')
-    ? 'Fabric'
-    : loaderJson?.id?.startsWith('quilt')
-      ? 'Quilt'
-      : 'Vanilla'
-
-  const loaderVersion =
-    loaderJson?.id?.match(/^(?:fabric|quilt)-loader-(.+?)-\d/)?.[1] ?? ''
-
-  const existing = await listInstances(gameDir)
-  const id = uniqueInstanceId(
-    existing.map((i) => i.id),
-    name?.trim() || versionId || source.split(/[\\/]/).filter(Boolean).pop() || T('Сборка')
-  )
-  const dir = join(root, id)
-
-
-
-
-  const skip = new Set(['versions', 'libraries', 'assets', 'natives', 'logs', 'crash-reports'])
-  await cp(source, dir, {
-    recursive: true,
-    force: true,
-    filter: (src) => {
-      const rel = relative(source, src)
-      if (!rel) return true
-      const top = rel.split(/[\\/]/)[0].toLowerCase()
-      return !skip.has(top)
-    }
-  })
-
-  const full: InstanceMeta = {
-    name: name?.trim() || versionId || id,
-    versionId,
-    loader,
-    loaderVersion,
-    mods: await countMods(join(dir, 'mods')),
-    createdAt: Date.now()
-  }
-  await writeFile(join(dir, META_FILE), JSON.stringify(full, null, 2), 'utf8')
-
-  return {
-    ...full,
-    id,
-    dir,
-    installed: await instanceHasGame(dir, versionId, loader, gameDir)
-  }
-}
-
 
 export async function duplicateInstance(gameDir: string, id: string): Promise<InstanceInfo> {
   const source = instanceDir(gameDir, id)
@@ -340,16 +263,6 @@ export async function duplicateInstance(gameDir: string, id: string): Promise<In
     id: newId,
     dir,
     installed: await instanceHasGame(dir, full.versionId, full.loader, gameDir)
-  }
-}
-
-
-async function countMods(dir: string): Promise<number> {
-  try {
-    const files = await readdir(dir)
-    return files.filter((f) => f.endsWith('.jar') || f.endsWith('.jar.disabled')).length
-  } catch {
-    return 0
   }
 }
 

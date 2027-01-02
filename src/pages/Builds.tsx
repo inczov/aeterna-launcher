@@ -1,8 +1,7 @@
-import { Migration } from '@/components/features/Migration'
 import { useEffect, useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { motion } from 'framer-motion'
-import { FolderInput, Package, Plus, Sparkles } from 'lucide-react'
+import { Package, Plus, Sparkles } from 'lucide-react'
 import { PageHeader, EmptyState } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
@@ -29,7 +28,6 @@ export function Builds(): JSX.Element {
   const refresh = useInstances((s) => s.refresh)
   const create = useInstances((s) => s.create)
   const update = useInstances((s) => s.update)
-  const importFolder = useInstances((s) => s.importFolder)
   const remove = useInstances((s) => s.remove)
   const duplicate = useInstances((s) => s.duplicate)
   const installModpack = useInstances((s) => s.installModpack)
@@ -164,26 +162,10 @@ export function Builds(): JSX.Element {
   }
 
 
-  const importFolderFromDisk = async (): Promise<void> => {
-    const dir = await window.aeterna?.dialog.pickDirectory()
-    if (!dir) return
-    const created = await importFolder(dir)
-    if (created) {
-      toast({
-        tone: 'success',
-        title: T('Сборка «{name}» импортирована', { name: created.name }),
-        description: T('{v} · папка instances/{id}', { v: created.versionId || T('версия не найдена'), id: created.id })
-      })
-    } else {
-      toast({ tone: 'error', title: T('Не удалось импортировать сборку') })
-    }
-  }
-
-  const [migrating, setMigrating] = useState(false)
   const pickModpack = async (pack: LiveModpack): Promise<void> => {
     setPicking(false)
     setBusy('modpack')
-    const instance = await installModpack(pack.slug, pack.iconUrl)
+    const instance = await installModpack(pack.slug)
     setBusy(null)
     if (instance) {
       setSetting('activeInstance', instance.id)
@@ -208,22 +190,6 @@ export function Builds(): JSX.Element {
         }
         actions={
           <>
-            <Button
-              variant="soft"
-              size="sm"
-              icon={<FolderInput className="size-4" />}
-              onClick={() => {
-                void importFolderFromDisk()
-              }}
-            >{T('Импортировать')}</Button>
-            <Button
-              variant="soft"
-              size="sm"
-              icon={<Sparkles className="size-4" />}
-              onClick={() => {
-                setMigrating(true)
-              }}
-            >{T('Переезд из другого лаунчера')}</Button>
             <Button
               variant="soft"
               size="sm"
@@ -323,9 +289,6 @@ export function Builds(): JSX.Element {
         />
       )}
 
-      <Modal open={migrating} onClose={() => setMigrating(false)} title="Переезд из другого лаунчера">
-        {migrating && <Migration onImported={refresh} />}
-      </Modal>
       <Modal
         open={buildToRemove !== null}
         onClose={() => setBuildToRemove(null)}
@@ -361,6 +324,7 @@ export function Builds(): JSX.Element {
             versionId: data.mcVersion,
             loader: data.loader,
             loaderVersion: data.loaderVersion,
+            ...data.icon,
             mods: 0
           }).then((instance) => {
             if (instance) {

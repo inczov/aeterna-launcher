@@ -1,3 +1,4 @@
+import { InstanceIcon } from '@/components/common/InstanceIcon'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
@@ -272,23 +273,11 @@ export function BuildPage(): JSX.Element {
         <BackButton onClick={() => go('builds')} />
 
 
-        {instance.iconUrl && (
-          <div className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] bg-white/6">
-            <ImageZoom
-              src={instance.iconUrl}
-              className="grid size-full place-items-center"
-            >
-              <img
-                src={instance.iconUrl}
-                alt=""
-                className="relative size-[76%] rounded-[6px] object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none'
-                }}
-              />
-            </ImageZoom>
-          </div>
-        )}
+        {instance.iconUrl ? (
+          <ImageZoom src={instance.iconUrl}>
+            <InstanceIcon build={instance} size={44} />
+          </ImageZoom>
+        ) : <InstanceIcon build={instance} size={44} />}
 
         <div className="min-w-0 grow">
           <div className="flex items-center gap-2">

@@ -28,6 +28,8 @@ export function useCurrentBuild(): Build {
       accent: ['#ffffff', '#808080'],
       iconSeed: 0,
       iconUrl: instance.iconUrl,
+      iconBg: instance.iconBg,
+      iconSymbol: instance.iconSymbol,
       installed: instance.installed,
       favourite: false,
       live: true

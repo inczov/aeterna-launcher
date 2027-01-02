@@ -7,7 +7,8 @@ export default defineConfig({
   base: './',
   plugins: [react(), {
     name: 'landing',
-    transformIndexHtml: { order: 'pre', handler: html => html.replace('./main.tsx', './landing.tsx') }
+    transformIndexHtml: { order: 'pre', handler: html => html.replace('./main.tsx', './landing.tsx')
+      .replace('<title>Aeterna</title>', '<title>Aeterna Launcher для Minecraft</title><link rel="icon" href="../build/icon.png"><meta name="description" content="Лаунчер Minecraft Java Edition для Windows. Сборки, моды из Modrinth, статистика и темы оформления.">') }
   }],
   resolve: {
     alias: {

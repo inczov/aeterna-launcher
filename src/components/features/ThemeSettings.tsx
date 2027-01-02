@@ -44,7 +44,7 @@ function CustomColor({accent}:{accent:string}) {
 
 const ACCENTS = ['#cc6985', '#60a5fa', '#34d399', '#a78bfa', '#fb923c', '#2dd4bf']
 
-export function ThemeSettings(): JSX.Element {
+export function ThemeSettings({ showLayout = true }: { showLayout?: boolean }): JSX.Element {
   const s = useSettings()
   const fileRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
@@ -119,7 +119,7 @@ export function ThemeSettings(): JSX.Element {
       </Row>
       {error && <p className="text-[12px] text-[var(--danger)]">{error}</p>}
 
-      <Row title={T('Главный экран')} description={T('Библиотека или игровой экран')}>
+      {showLayout && <Row title={T('Главный экран')} description={T('Библиотека или игровой экран')}>
         <Segmented
           value={s.homeLayout}
           layoutId="settings-home-layout"
@@ -129,7 +129,7 @@ export function ThemeSettings(): JSX.Element {
             { value: 'play', label: T('Игровой') }
           ]}
         />
-      </Row>
+      </Row>}
     </div>
   )
 }

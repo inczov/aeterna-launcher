@@ -12,7 +12,6 @@ export function paintAccent(hex: string) {
   style.setProperty('--accent-rgb',[r,g,b].join(','))
   style.setProperty('--btn-primary-bg',hex)
   style.setProperty('--btn-primary-fg',.2126*red+.7152*green+.0722*blue>.179?'#101015':'#fff')
-  if (parent !== window) parent.postMessage({accent:hex,ink:style.getPropertyValue('--btn-primary-fg')},location.origin)
   style.setProperty('--btn-primary-hover','color-mix(in srgb,var(--accent),white 10%)')
 }
 

@@ -47,8 +47,7 @@ interface MrpackIndex {
 export async function installModpack(
   gameDir: string,
   slug: string,
-  onProgress?: (info: { file: string; done: number; total: number }) => void,
-  iconUrl?: string | null
+  onProgress?: (info: { file: string; done: number; total: number }) => void
 ): Promise<InstanceInfo> {
   const versions = await fetchJson<ModrinthVersion[]>(`${MODRINTH}/project/${slug}/version`)
   const version = versions?.[0]
@@ -77,8 +76,7 @@ export async function installModpack(
     loader,
     loaderVersion,
     mods: 0,
-    modpack: slug,
-    iconUrl: iconUrl ?? null
+    modpack: slug
   })
 
 

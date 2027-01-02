@@ -1,3 +1,4 @@
+import { type IconValue } from '@shared/instance-icon'
 import type {
   Account,
   BuildFile,
@@ -483,14 +484,13 @@ export const gameApi = {
 
   async createInstance(
     gameDir: string,
-    meta: {
+    meta: IconValue & {
       name: string
       versionId: string
       loader: string
       loaderVersion?: string
       mods: number
       modpack?: string
-      iconUrl?: string | null
     }
   ): Promise<{ ok: boolean; instance?: Instance; message?: string }> {
     if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
@@ -502,7 +502,7 @@ export const gameApi = {
   async updateInstance(
     gameDir: string,
     id: string,
-    patch: {
+    patch: IconValue & {
       name?: string
       versionId?: string
       loader?: string
@@ -524,43 +524,6 @@ export const gameApi = {
     return { ok: reply.ok, instance: reply.instance as Instance | undefined, message: reply.message }
   },
 
-
-  async importInstance(
-    gameDir: string,
-    sourceDir: string,
-    name?: string
-  ): Promise<{ ok: boolean; instance?: Instance; message?: string }> {
-    if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
-    const reply = await bridge.game.importInstance(gameDir, sourceDir, name)
-    return { ok: reply.ok, instance: reply.instance as Instance | undefined, message: reply.message }
-  },
-
-  async listExternalInstances(
-    gameDir: string,
-    sourceDir: string
-  ): Promise<{ ok: boolean; builds?: { name: string; path: string }[]; message?: string }> {
-    if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
-    return bridge.game.listExternalInstances(gameDir, sourceDir)
-  },
-
-  async discoverExternalLaunchers(folder?: string): Promise<{
-    ok: boolean
-    launchers?: { id: string; name: string; path: string; found: boolean; builds: unknown[] }[]
-    message?: string
-  }> {
-    if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
-    return bridge.game.discoverExternalLaunchers(folder)
-  },
-
-  async importExternalBuild(
-    gameDir: string,
-    build: unknown,
-    mode: 'copy' | 'direct'
-  ): Promise<{ ok: boolean; instance?: Instance; message?: string }> {
-    if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
-    const reply = await bridge.game.importExternalBuild(gameDir, build, mode)
-    return { ok: reply.ok, instance: reply.instance as Instance | undefined, message: reply.message }
-  },
 
   async deleteInstance(
     gameDir: string,
@@ -592,11 +555,10 @@ export const gameApi = {
 
   async installModpack(
     gameDir: string,
-    slug: string,
-    iconUrl?: string | null
+    slug: string
   ): Promise<{ ok: boolean; instance?: Instance; message?: string }> {
     if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
-    const reply = await bridge.game.installModpack(gameDir, slug, iconUrl)
+    const reply = await bridge.game.installModpack(gameDir, slug)
     return { ok: reply.ok, instance: reply.instance as Instance | undefined, message: reply.message }
   },
 

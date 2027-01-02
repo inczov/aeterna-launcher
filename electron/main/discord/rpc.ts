@@ -23,7 +23,6 @@ export interface DiscordActivity {
 
   state?: string
 
-  gameVersion?: string | null
   playing?: boolean
 }
 
@@ -113,7 +112,7 @@ export function setDiscordEnabled(value: boolean): void {
 }
 
 export function setDiscordActivity(next: DiscordActivity): void {
-  activity = { ...activity, ...next }
+  activity = next
   void pushActivity()
 }
 
@@ -125,20 +124,13 @@ async function pushActivity(): Promise<void> {
     await client.user?.setActivity({
       name: activity.name ?? 'Aeterna Launcher',
       type: 0,
-      details: activity.details ?? 'Aeterna Launcher',
-      ...(playing
-        ? {
-            largeImageKey: MINECRAFT_ICON_URL,
-            largeImageText: activity.gameVersion
-              ? `Minecraft ${activity.gameVersion}`
-              : 'Minecraft'
-          }
-        : {
-            largeImageKey: DISCORD_ICON_KEY,
-            largeImageText: 'Aeterna Launcher'
-          }),
-      startTimestamp: startedAt,
-      buttons: [{ label: 'Telegram: @aeternacom', url: 'https://t.me/aeternacom' }]
+      largeImageKey: playing ? MINECRAFT_ICON_URL : DISCORD_ICON_KEY,
+      largeImageText: playing ? 'Minecraft' : 'Aeterna Launcher',
+      ...(playing && {
+        details: activity.details,
+        startTimestamp: startedAt,
+        buttons: [{ label: 'Aeterna Launcher', url: 'https://aeterna.fun/launcher' }]
+      })
     })
   } catch (err) {
     lastError = describeError(err)

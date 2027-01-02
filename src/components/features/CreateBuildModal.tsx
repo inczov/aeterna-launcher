@@ -1,3 +1,5 @@
+import { type IconValue } from '@shared/instance-icon'
+import { IconPicker } from './IconPicker'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Box,
@@ -60,6 +62,7 @@ export function CreateBuildModal({
     loader: LoaderType
     loaderVersion: string
     modpack: boolean
+    icon?: IconValue
   }) => void
 }): JSX.Element {
   const gameDir = useSettings((s) => s.gameDir)
@@ -70,6 +73,7 @@ export function CreateBuildModal({
       ? (defaultLoader as LoaderType)
       : 'Vanilla'
 
+  const [icon, setIcon] = useState<IconValue>({})
   const [name, setName] = useState('')
   const [modpack, setModpack] = useState(false)
   const [scope, setScope] = useState<VersionScope>('stable')
@@ -162,11 +166,17 @@ export function CreateBuildModal({
 
   const reset = (): void => {
     setName('')
+    setIcon({})
     setModpack(false)
     setScope('stable')
     setLoader(initialLoader())
     setLoaderVersion('')
     setLoaderError(null)
+  }
+
+  const cancel = (): void => {
+    reset()
+    onClose()
   }
 
   const submit = (): void => {
@@ -183,6 +193,7 @@ export function CreateBuildModal({
       mcVersion,
       loader,
       loaderVersion: loader === 'Vanilla' ? '' : loaderVersion,
+      icon,
       modpack
     })
     reset()
@@ -207,12 +218,12 @@ export function CreateBuildModal({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={cancel}
       title={T('Создать сборку')}
       width={640}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>{T('Отмена')}</Button>
+          <Button variant="ghost" onClick={cancel}>{T('Отмена')}</Button>
           <Button
             variant="primary"
             icon={<Plus className="size-4" />}
@@ -235,6 +246,7 @@ export function CreateBuildModal({
           />
         </label>
 
+        {!modpack && <div className="mt-4"><IconPicker value={icon} onChange={setIcon} /></div>}
 
         <button
           type="button"
@@ -267,7 +279,7 @@ export function CreateBuildModal({
                 modpack ? 'text-[var(--text)]' : 'text-[var(--text)]'
               )}
             >{T('Установить модпак вместо этого')}</span>
-            <span className="mt-0.5 block text-[12px] leading-relaxed text-[var(--text-mute)]">{T('Открыть каталог с фильтром модпаков и импортировать один как полностью установленную сборку.')}</span>
+            <span className="mt-0.5 block text-[12px] leading-relaxed text-[var(--text-mute)]">{T('Выбрать готовую сборку в каталоге Modrinth.')}</span>
           </span>
         </button>
 

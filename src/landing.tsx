@@ -1,15 +1,18 @@
-import {useState, useEffect} from 'react'
+import { type IconValue } from '@shared/instance-icon'
+import {useEffect, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles/global.css'
 import './styles/landing.css'
 import {ThemeSettings} from './components/features/ThemeSettings'
-import {Migration} from './components/features/Migration'
+import { BarChart3, Box, Check, ChevronDown, Download, Github, Palette, Send } from 'lucide-react'
+import { InstanceIcon } from './components/common/InstanceIcon'
+import { palettes } from './lib/themes'
 import {IconPicker} from './components/features/IconPicker'
 import {useTheme} from './useTheme'
 import {useSettings} from './store/settings'
 import {version} from '../package.json'
-import logo from '../build/icon.png'
+import { LogoMark } from './components/Logo'
 
 import {Stats} from './pages/Stats'
 import {summarize} from '@shared/playtime'
@@ -22,61 +25,131 @@ const demo = summarize(Array.from({length:365},(_,i)=>{
     start:+d,end:+d+((i*71+83)%197+9)*60000}
 }).filter((_,i)=>i%5!==1 && i%4!==2))
 
-const embedded = window.parent !== window
-const faq = [
-  ['Нужна ли подписка?', 'Нет, подписка больше не нужна. Скачай установщик и пользуйся.'],
-  ['Поддерживаются ли пиратские серверы?', 'Да. Скины и плащи работают и на лицензии, и на пиратке, а игроки обоих типов видят их друг у друга. Это работает даже на пиратских серверах и по локальной сети.'],
-  ['Сколько аккаунтов можно использовать?', 'В лаунчере можно добавить несколько аккаунтов, и Microsoft, и пиратку, и быстро переключаться между ними.'],
-  ['Где скачать лаунчер?', 'Прямо на этой странице: нажми «Скачать» и выбери свою систему. Нужен бесплатный аккаунт сайта: если ты не вошёл, кнопка предложит войти или зарегистрироваться, и скачивание начнётся само.'],
-  ['Что такое ОБТ?', 'Открытое бета-тестирование. Лаунчер уже работает и им можно пользоваться, но он продолжает дорабатываться.'],
-  ['Есть ли версия для Mac и Linux?', 'Лаунчер для Linux и macOS пока в бета-версии. Доступность сборок указана в окне скачивания.'],
-  ['Можно ли перенести сборки из другого лаунчера?', 'Да. Eternal найдёт Prism, MultiMC, ATLauncher, Modrinth App и CurseForge. Сборки можно скопировать к себе или запускать прямо из старой папки, ничего не копируя. Работает и с другого диска.'],
-  ['Куда писать в техподдержку?', 'В Telegram-бота: ']
+const repo = 'https://github.com/inczov/aeterna-launcher'
+const download = repo + '/releases/download/v' + version + '/Aeterna-Setup-' + version + '.exe'
+const tabs = [
+  { id: 'builds', label: 'Сборки', icon: Box },
+  { id: 'themes', label: 'Оформление', icon: Palette },
+  { id: 'statistics', label: 'Статистика', icon: BarChart3 }
 ]
-useSettings.setState({accentColor:'#cf718d'})
-const download='https://github.com/inczov/aeterna-launcher/releases/download/v'+version+'/Aeterna-Setup-'+version+'.exe'
-function Landing(){
-  useTheme()
-  useEffect(()=>{
-    if (!embedded) return
-    const wrap = document.querySelector('.wrap')!
-    const resize = new ResizeObserver(()=>{
-      parent.postMessage({height:Math.ceil(wrap.getBoundingClientRect().height)},location.origin)
-    })
-    resize.observe(wrap)
-    return ()=>resize.disconnect()
-  },[])
-  const layout=useSettings(s=>s.homeLayout)
-  const [icon,setIcon]=useState({bg:'bg-indigo',symbol:'worm-magic',url:null as string|null})
-  return <main className={embedded?"landing embedded":"landing"}><div className="wrap">
-    {!embedded && <header><img src={logo} alt="" width="34"/> Aeterna <a href="#faq">Вопросы</a><a href={download}>Скачать ↓</a></header>}
-    <div className="statistics" id="statistics">
-      <small>Пример статистики · вымышленные данные</small>
-      <Stats data={demo}/>
-    </div>
-    <section>
-      <div><small>Переезд</small><h1>Твои сборки<br/>уже здесь</h1>
-        <p>Лаунчер сам найдёт сборки. Выбери, где хранить миры и моды.</p>
-        <a className="download" target="_top" href={download}>Скачать для Windows x64 ↓</a>
-      </div>
-      <article><h3>Импорт сборок</h3><p>Демо в браузере. Поиск на диске и перенос доступны в приложении.</p><Migration/></article>
-    </section>
-    <section>
-      <div><small>Иконки</small><h2>Каждому миру<br/>свой значок</h2><p>Совмести фон и значок или выбери картинку с компьютера.</p></div>
-      <article><IconPicker {...icon} change={(bg,symbol,url)=>setIcon({bg,symbol,url})}/></article>
-    </section>
-    <section>
-      <div><small>Внешний вид</small><h2>Настраивается<br/>всё. Правда всё</h2><p>Покрути цвет. Страница изменится сразу.</p>
-        <article className="preview"><h3>{layout==='library'?'Библиотека':'Игровой экран'}</h3>
-        <div className={layout==='library'?'flex items-center gap-4':'grid justify-items-center gap-4'}>
-          <img width="64" className="rounded-xl" alt="" style={{background:'url(./icons/'+icon.bg+'.png) center/cover'}} src={icon.url||'./icons/'+icon.symbol+'.png'}/><b>Sky Islands</b><span>▶ Играть</span>
-        </div></article>
-      </div>
-      <article className="themes"><ThemeSettings/></article>
-    </section>
-    {!embedded && <section id="faq"><div><small>Вопросы</small><h2>Коротко о<br/>главном</h2><p>FAQ Eternal Launcher. Aeterna для Windows скачивается без входа.</p></div>
-      <div>{faq.map(([q,a],i)=><details key={q}><summary>{q}</summary><p>{a}{i===7&&<a href="https://t.me/eternal_minecraft_bot">@eternal_minecraft_bot</a>}</p></details>)}</div>
-    </section>}
-  </div></main>
+const packs = [
+  ['Выживание', 'Vanilla', '1.21.11'],
+  ['Sky Islands', 'Fabric', '1.21.4'],
+  ['Magic World', 'NeoForge', '1.21.1']
+]
+const faq = [
+  ['Нужна ли подписка?', 'Лаунчер бесплатный. Для скачивания не нужно регистрироваться на сайте.'],
+  ['Как войти в игру?', 'Добавьте аккаунт Microsoft или создайте локальный профиль для одиночной игры. Для переключения между профилями откройте меню аккаунта.'],
+  ['Как установить моды?', 'Создайте сборку, выберите версию Minecraft и загрузчик. В разделе «Установка модов» откройте каталог Modrinth. Можно выбрать отдельные моды или готовый модпак.'],
+  ['Где хранятся сборки и статистика?', 'На вашем компьютере. У каждой сборки своя папка в instances. Время в игре и историю сессий можно посмотреть в разделе «Статистика».'],
+  ['Какие системы поддерживаются?', 'Сейчас доступна версия для Windows x64. Лаунчер сам подбирает и устанавливает Java.'],
+  ['Как обновиться?', 'Откройте «Обновления» в боковом меню. Там можно проверить версию, посмотреть изменения и установить обновление.'],
+  ['Что видно в Discord?', 'Если включить Rich Presence, во время игры Discord покажет Minecraft и ссылку на Aeterna Launcher.'],
+  ['Правовая информация', 'Aeterna Launcher — независимый проект. Он не связан с Mojang Studios или Microsoft Corporation и не поддерживается ими. Minecraft и другие товарные знаки принадлежат их правообладателям.']
+]
+
+if (!localStorage.getItem('aeterna.settings')) {
+  useSettings.setState({ theme: 'amoled', accentColor: palettes.amoled.accent })
 }
-createRoot(document.getElementById('root')!).render(<Landing/>)
+
+function currentTab() {
+  const id = location.hash.slice(1)
+  return tabs.find(tab => tab.id === id)?.id ?? 'builds'
+}
+
+function Landing() {
+  useTheme()
+  const [tab, setTab] = useState(currentTab)
+  const [active, setActive] = useState(0)
+  const [icons, setIcons] = useState<IconValue[]>([
+    {}, { iconSymbol: 'worm-skyblock', iconBg: 'bg-blue' }, { iconSymbol: 'worm-magic', iconBg: 'bg-purple' }
+  ])
+  useEffect(() => {
+    const change = () => setTab(currentTab())
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
+
+  return <div className="landing">
+    <div className="theme-scene fixed inset-0 -z-10" />
+    <header className="site-bar">
+      <a className="brand" href="#top"><span><LogoMark size={22} /></span>Aeterna</a>
+      <a href="#faq">Вопросы</a>
+      <a href="https://t.me/aeternaserver" aria-label="Telegram"><Send size={17} /></a>
+      <a href={repo} aria-label="GitHub"><Github size={18} /></a>
+    </header>
+    <main>
+      <section className="site-hero">
+        <div>
+          <h1>Aeterna Launcher</h1>
+          <p>Лаунчер для Minecraft Java Edition. Создавайте сборки, устанавливайте моды из Modrinth и следите за временем в игре.</p>
+        </div>
+        <div className="site-install">
+          <a className="btn-primary" href={download}><Download size={18} />Скачать для Windows</a>
+          <a href={repo + '/releases/tag/v' + version}>Версия {version} · Windows x64</a>
+        </div>
+      </section>
+
+      <section className="site-window" aria-label="Интерактивный пример лаунчера" id="features">
+        <div className="window-title glass-chrome"><i aria-hidden />Aeterna</div>
+        <div className="window-body">
+          <nav className="glass-chrome" aria-label="Разделы лаунчера">
+            {tabs.map(({ id, label, icon: Icon }) =>
+              <a key={id} href={'#' + id} className={tab === id ? 'nav-selection' : ''}
+                aria-current={tab === id ? 'page' : undefined}><Icon size={18} />{label}</a>
+            )}
+          </nav>
+          <div className="window-content">
+            {tab === 'builds' && <>
+              <h2 className="h1">Сборки</h2>
+              <p>Выберите сборку и попробуйте изменить её иконку.</p>
+              <div className="site-builds">
+                <div className="site-packs">
+                  {packs.map(([name, loader, mc], i) =>
+                    <button className="card card-hover" key={name} aria-pressed={i === active} onClick={() => setActive(i)}>
+                      <InstanceIcon build={icons[i]} size={42} />
+                      <span>{name}<small>{loader} · {mc}</small></span>
+                      {i === active && <Check size={16} />}
+                    </button>
+                  )}
+                </div>
+                <div className="panel site-editor">
+                  <IconPicker key={active} expanded value={icons[active]}
+                    onChange={icon => setIcons(prev => prev.map((item, i) => i === active ? icon : item))} />
+                </div>
+              </div>
+            </>}
+            {tab === 'themes' && <>
+              <h2 className="h1">Оформление</h2>
+              <p>Выбранная тема и акцент сразу применятся ко всей странице.</p>
+              <div className="panel site-themes"><ThemeSettings showLayout={false} /></div>
+            </>}
+            {tab === 'statistics' && <div className="site-stats">
+              <p>Пример статистики на вымышленных данных</p>
+              <Stats data={demo} />
+            </div>}
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="site-questions">
+        <div>
+          <h2 className="h1">Частые вопросы</h2>
+          <a href="mailto:support@aeterna.fun">support@aeterna.fun</a>
+        </div>
+        <div>{faq.map(([question, answer]) => <details key={question}>
+          <summary>{question}<ChevronDown size={16} /></summary>
+          <p>{answer}</p>
+        </details>)}</div>
+      </section>
+    </main>
+    <footer className="site-bar">
+      <span>© Aeterna</span>
+      <a href="/terms.html">Соглашение</a>
+      <a href="/privacy.html">Конфиденциальность</a>
+      <a href="https://www.tiktok.com/@server.aeterna">TikTok</a>
+    </footer>
+  </div>
+}
+
+createRoot(document.getElementById('root')!).render(<Landing />)

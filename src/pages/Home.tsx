@@ -1,3 +1,4 @@
+import { InstanceIcon } from '@/components/common/InstanceIcon'
 import { CheckCircle2, Cpu, HardDrive, Layers, Play } from 'lucide-react'
 import { SocialLinks } from '@/components/common/SocialLinks'
 import { ReleaseNews } from '@/components/features/ReleaseNews'
@@ -109,7 +110,10 @@ export function Home(): JSX.Element {
               )}
             </div>
 
-            <h1 className="display mt-3.5 text-[38px] leading-[1.05]">{main.name}</h1>
+            <div className="mt-3.5 flex items-center gap-3">
+              {hasBuild && <InstanceIcon build={main} size={42} />}
+              <h1 className="display min-w-0 truncate" title={main.name}>{main.name}</h1>
+            </div>
 
             <p className="mt-2.5 max-w-[52ch] text-[13.5px] leading-relaxed text-[var(--text-dim)]">
               {main.description}

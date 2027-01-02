@@ -168,7 +168,7 @@ export function Mods(): JSX.Element {
     setInstalling(hit.slug)
 
     if (hit.projectType === 'modpack') {
-      void installModpack(hit.slug, hit.iconUrl || null).then((instance) => {
+      void installModpack(hit.slug).then((instance) => {
         setInstalling(null)
         if (instance) {
           sfx.success()
