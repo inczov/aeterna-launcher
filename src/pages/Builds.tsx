@@ -1,3 +1,4 @@
+import { Migration } from '@/components/features/Migration'
 import { useEffect, useState } from 'react'
 import { useT } from '@/lib/i18n'
 import { motion } from 'framer-motion'
@@ -10,12 +11,12 @@ import { CreateBuildModal } from '@/components/features/CreateBuildModal'
 import { EditBuildModal } from '@/components/features/EditBuildModal'
 import { ModpackPicker } from '@/components/features/ModpackPicker'
 import { LocalBuildRow } from '@/components/features/LocalBuildRow'
+import { gameApi } from '@/lib/api'
 import { importDroppedFiles } from '@/lib/fileDrop'
 import { useInstances } from '@/store/instances'
 import { useSettings } from '@/store/settings'
 import { useUi } from '@/store/ui'
 import { useInstaller } from '@/store/installer'
-import { gameApi } from '@/lib/api'
 import type { Instance } from '@/types'
 import type { LiveModpack } from '../../electron/preload/index'
 
@@ -178,7 +179,7 @@ export function Builds(): JSX.Element {
     }
   }
 
-
+  const [migrating, setMigrating] = useState(false)
   const pickModpack = async (pack: LiveModpack): Promise<void> => {
     setPicking(false)
     setBusy('modpack')
@@ -215,6 +216,14 @@ export function Builds(): JSX.Element {
                 void importFolderFromDisk()
               }}
             >{T('Импортировать')}</Button>
+            <Button
+              variant="soft"
+              size="sm"
+              icon={<Sparkles className="size-4" />}
+              onClick={() => {
+                setMigrating(true)
+              }}
+            >{T('Переезд из другого лаунчера')}</Button>
             <Button
               variant="soft"
               size="sm"
@@ -314,6 +323,9 @@ export function Builds(): JSX.Element {
         />
       )}
 
+      <Modal open={migrating} onClose={() => setMigrating(false)} title="Переезд из другого лаунчера">
+        {migrating && <Migration onImported={refresh} />}
+      </Modal>
       <Modal
         open={buildToRemove !== null}
         onClose={() => setBuildToRemove(null)}

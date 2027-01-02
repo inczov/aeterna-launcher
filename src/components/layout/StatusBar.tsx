@@ -175,6 +175,18 @@ export function StatusBar(): JSX.Element {
                           e.currentTarget.style.display = 'none'
                         }}
                       />
+                    ) : b.iconBg && b.iconSymbol ? (
+                      <>
+                        <span
+                          className="absolute size-full"
+                          style={{ backgroundImage: `url('/icons/${b.iconBg}.png')`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+                        />
+                        <img
+                          src={`/icons/${b.iconSymbol}.png`}
+                          alt=""
+                          className="absolute size-[45%] object-contain"
+                        />
+                      </>
                     ) : (
                       <InstanceIcon loader={b.loader} />
                     )}

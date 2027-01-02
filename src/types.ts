@@ -38,6 +38,10 @@ export interface Instance {
 
   iconUrl?: string | null
 
+  iconBg?: string | null
+
+  iconSymbol?: string | null
+
   legacy?: boolean
 
   lastLaunch?: number
@@ -149,6 +153,10 @@ export interface Build {
   iconSeed: number
 
   iconUrl?: string | null
+
+  iconBg?: string | null
+
+  iconSymbol?: string | null
 
   slug?: string
   installed: boolean

@@ -4,7 +4,11 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   root: resolve('src'),
-  plugins: [react()],
+  base: './',
+  plugins: [react(), {
+    name: 'landing',
+    transformIndexHtml: { order: 'pre', handler: html => html.replace('./main.tsx', './landing.tsx') }
+  }],
   resolve: {
     alias: {
       '@': resolve('src'),

@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/Button'
 import HoldButton from '@/components/ui/HoldButton'
 import { Logo } from '@/components/Logo'
 import { ClientIdSettings } from '@/components/features/ClientIdSettings'
+import { ThemeSettings } from '@/components/features/ThemeSettings'
 import { MemorySettings } from '@/components/features/MemorySettings'
 import { SoundSettings } from '@/components/features/SoundSettings'
 import { useSettings } from '@/store/settings'
@@ -167,6 +168,8 @@ export function Settings(): JSX.Element {
             className="scroll-mt-4"
           >
             <SectionTitle title={t('settings.appearance')} hint={t('settings.appearanceHint')} />
+            <ThemeSettings />
+            <div className="divider" />
             <Row
               title={t('settings.snow')}
               description={t('settings.snowDesc')}

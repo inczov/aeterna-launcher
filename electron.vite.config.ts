@@ -27,6 +27,7 @@ export default defineConfig({
     }
   },
   renderer: {
+    publicDir: resolve('src/public'),
     root: resolve('src'),
     resolve: { alias },
     plugins: [react()],

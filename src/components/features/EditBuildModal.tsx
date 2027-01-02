@@ -1,3 +1,4 @@
+import { IconPicker } from './IconPicker'
 import { useEffect, useState } from 'react'
 import {
   Box,
@@ -55,6 +56,9 @@ export function EditBuildModal({
     versionId: string
     loader: LoaderType
     loaderVersion: string
+    iconUrl?: string | null
+    iconBg?: string | null
+    iconSymbol?: string | null
   }) => void
 }): JSX.Element {
   const gameDir = useSettings((s) => s.gameDir)
@@ -63,6 +67,10 @@ export function EditBuildModal({
   const [mcVersion, setMcVersion] = useState('')
   const [loader, setLoader] = useState<LoaderType>('Vanilla')
   const [loaderVersion, setLoaderVersion] = useState('')
+
+  const [iconUrl, setIconUrl] = useState<string | null>(null)
+  const [iconBg, setIconBg] = useState<string | null>(null)
+  const [iconSymbol, setIconSymbol] = useState<string | null>(null)
 
   const [versions, setVersions] = useState<McVersion[]>([])
   const [versionsError, setVersionsError] = useState<string | null>(null)
@@ -80,6 +88,9 @@ export function EditBuildModal({
     setMcVersion(instance.versionId)
     setLoader(instance.loader)
     setLoaderVersion(instance.loaderVersion ?? '')
+    setIconUrl(instance.iconUrl ?? null)
+    setIconBg(instance.iconBg ?? null)
+    setIconSymbol(instance.iconSymbol ?? null)
   }, [open, instance])
 
   useEffect(() => {
@@ -154,7 +165,10 @@ export function EditBuildModal({
       name: title,
       versionId: mcVersion,
       loader,
-      loaderVersion: loader === 'Vanilla' ? '' : loaderVersion
+      loaderVersion: loader === 'Vanilla' ? '' : loaderVersion,
+      iconUrl: iconUrl ?? null,
+      iconBg: iconBg ?? null,
+      iconSymbol: iconSymbol ?? null
     })
     onClose()
   }
@@ -207,6 +221,15 @@ export function EditBuildModal({
           {versionsError && (
             <div className="mt-1.5 text-[11.5px] text-[var(--warn)]">{versionsError}</div>
           )}
+        </div>
+
+        <div className="mt-5">
+          <div className="mb-2.5 text-[13px] font-medium text-[var(--text)]">Иконка сборки</div>
+          <IconPicker bg={iconBg} symbol={iconSymbol} url={iconUrl} change={(bg, symbol, url) => {
+            setIconBg(bg)
+            setIconSymbol(symbol)
+            setIconUrl(url)
+          }} />
         </div>
 
         <div className="mt-5 border-t border-[var(--stroke)] pt-5">

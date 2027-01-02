@@ -1,8 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
-import { basename, isAbsolute, join, relative } from 'node:path'
+import { basename, isAbsolute, join, relative, resolve } from 'node:path'
 import AdmZip from 'adm-zip'
 import {
   createOfflineAccount,
@@ -779,10 +779,12 @@ export function registerIpc(): void {
 
       const gameDir = typeof options.gameDir === 'string' ? options.gameDir : ''
       if (!gameDir.trim()) return fail(new Error(T('Путь к папке игры не указан')))
-      const dir = resolveDir(gameDir, options.instanceId as string | undefined)
+      const localDir = resolveDir(gameDir, options.instanceId as string | undefined)
       const meta = options.instanceId
         ? await readInstanceMeta(instanceDir(gameDir, options.instanceId as string))
         : null
+      const dir = meta?.externalPath || localDir
+      if (meta?.externalPath && !existsSync(dir)) throw new Error(T('Исходная папка недоступна'))
       const versionId = meta?.versionId || (options.versionId as string)
       if (typeof versionId !== 'string' || versionId.trim() === '') {
         return fail(new Error(T('Версия не указана')))
@@ -887,6 +889,9 @@ export function registerIpc(): void {
         width?: number
         height?: number
         fullscreen?: boolean
+        iconUrl?: string | null
+        iconBg?: string | null
+        iconSymbol?: string | null
       }
     ) => {
       try {
@@ -919,6 +924,76 @@ export function registerIpc(): void {
       return fail(err)
     }
   })
+
+  ipcMain.handle(
+    'game:instance:external-list',
+    async (_e, _gameDir, sourceDir: string) => {
+      try {
+        let entries: string[] = []
+        try {
+          entries = (await readdir(resolve(sourceDir), { withFileTypes: true }))
+            .filter((d) => d.isDirectory())
+            .map((d) => d.name)
+        } catch {
+          entries = []
+        }
+        const builds: { name: string; path: string }[] = []
+        for (const name of entries) {
+          const path = join(sourceDir, name)
+          let looksLike = false
+          try {
+            const top = await stat(join(path, 'loader.json'))
+            if (top.isFile()) looksLike = true
+          } catch {
+            looksLike = false
+          }
+          if (!looksLike) {
+            try {
+              await stat(join(path, 'versions'))
+              looksLike = true
+            } catch {
+              looksLike = false
+            }
+          }
+          if (!looksLike) {
+            try {
+              await stat(join(path, 'instance.json'))
+              looksLike = true
+            } catch {
+              looksLike = false
+            }
+          }
+          if (looksLike) builds.push({ name, path })
+        }
+        return { ok: true as const, builds }
+      } catch (err) {
+        return fail(err)
+      }
+    }
+  )
+
+  ipcMain.handle('game:instance:discover-external', async (_e, folder?: string) => {
+    try {
+      const { discoverLaunchers } = await import('./game/import-other')
+      const launchers = await discoverLaunchers(folder)
+      return { ok: true as const, launchers }
+    } catch (err) {
+      return fail(err)
+    }
+  })
+
+  ipcMain.handle(
+    'game:instance:import-external',
+    async (_e, gameDir: string, build: unknown, mode: 'copy' | 'direct') => {
+      try {
+        const mod = await import('./game/import-other')
+        const info = await mod.importExternalBuild(build as import('./game/import-other').ExternalBuild, mode, gameDir)
+        return { ok: true as const, instance: info }
+      } catch (err) {
+        return fail(err)
+      }
+    }
+  )
 
 
   ipcMain.handle('game:instance:duplicate', async (_e, gameDir: string, id: string) => {

@@ -29,7 +29,7 @@ export function TitleBar(): JSX.Element {
   const api = window.aeterna?.window
 
   const toggleTheme = (): void => {
-    const next = theme === 'dark' ? 'light' : 'dark'
+    const next = theme === 'light' ? 'dark' : 'light'
     const root = document.documentElement
     const motionEnabled = useSettings.getState().animations &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -90,10 +90,10 @@ export function TitleBar(): JSX.Element {
 
       <div className="drag-none ml-auto flex items-center gap-0.5">
         <IconButton
-          label={theme === 'dark' ? t('title.lightTheme') : t('title.darkTheme')}
+          label={theme === 'light' ? t('title.darkTheme') : t('title.lightTheme')}
           onClick={toggleTheme}
         >
-          {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          {theme === 'light' ? <Moon className="size-4" /> : <Sun className="size-4" />}
         </IconButton>
         <IconButton
           label={sounds ? t('title.soundOff') : t('title.soundOn')}

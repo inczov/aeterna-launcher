@@ -23,6 +23,11 @@ export interface InstanceMeta {
 
   iconUrl?: string | null
 
+  externalPath?: string
+  iconBg?: string | null
+
+  iconSymbol?: string | null
+
   lastLaunch?: number
 
   memory?: number
@@ -94,7 +99,10 @@ export async function readInstanceMeta(dir: string): Promise<InstanceMeta | null
       mods: typeof parsed.mods === 'number' ? parsed.mods : 0,
       createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : Date.now(),
       modpack: parsed.modpack,
+      externalPath: typeof parsed.externalPath === 'string' ? parsed.externalPath : undefined,
       iconUrl: parsed.iconUrl ?? null,
+      iconBg: typeof parsed.iconBg === 'string' && parsed.iconBg ? parsed.iconBg : null,
+      iconSymbol: typeof parsed.iconSymbol === 'string' && parsed.iconSymbol ? parsed.iconSymbol : null,
       lastLaunch: typeof parsed.lastLaunch === 'number' ? parsed.lastLaunch : undefined,
       memory: typeof parsed.memory === 'number' ? parsed.memory : undefined,
       width: typeof parsed.width === 'number' ? parsed.width : undefined,

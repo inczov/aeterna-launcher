@@ -531,6 +531,33 @@ export const gameApi = {
     return { ok: reply.ok, instance: reply.instance as Instance | undefined, message: reply.message }
   },
 
+  async listExternalInstances(
+    gameDir: string,
+    sourceDir: string
+  ): Promise<{ ok: boolean; builds?: { name: string; path: string }[]; message?: string }> {
+    if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
+    return bridge.game.listExternalInstances(gameDir, sourceDir)
+  },
+
+  async discoverExternalLaunchers(folder?: string): Promise<{
+    ok: boolean
+    launchers?: { id: string; name: string; path: string; found: boolean; builds: unknown[] }[]
+    message?: string
+  }> {
+    if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
+    return bridge.game.discoverExternalLaunchers(folder)
+  },
+
+  async importExternalBuild(
+    gameDir: string,
+    build: unknown,
+    mode: 'copy' | 'direct'
+  ): Promise<{ ok: boolean; instance?: Instance; message?: string }> {
+    if (!bridge) return { ok: false, message: T('Главный процесс недоступен') }
+    const reply = await bridge.game.importExternalBuild(gameDir, build, mode)
+    return { ok: reply.ok, instance: reply.instance as Instance | undefined, message: reply.message }
+  },
+
   async deleteInstance(
     gameDir: string,
     id: string

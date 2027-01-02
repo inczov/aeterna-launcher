@@ -550,6 +550,25 @@ const api = {
     ): Promise<{ ok: boolean; instance?: unknown; message?: string }> =>
       ipcRenderer.invoke('game:instance:import', gameDir, sourceDir, name),
 
+    listExternalInstances: (
+      gameDir: string,
+      sourceDir: string
+    ): Promise<{ ok: boolean; builds?: { name: string; path: string }[]; message?: string }> =>
+      ipcRenderer.invoke('game:instance:external-list', gameDir, sourceDir),
+
+    discoverExternalLaunchers: (folder?: string): Promise<{
+      ok: boolean
+      launchers?: { id: string; name: string; path: string; found: boolean; builds: unknown[] }[]
+      message?: string
+    }> => ipcRenderer.invoke('game:instance:discover-external', folder),
+
+    importExternalBuild: (
+      gameDir: string,
+      build: unknown,
+      mode: 'copy' | 'direct'
+    ): Promise<{ ok: boolean; instance?: unknown; message?: string }> =>
+      ipcRenderer.invoke('game:instance:import-external', gameDir, build, mode),
+
     deleteInstance: (
       gameDir: string,
       id: string

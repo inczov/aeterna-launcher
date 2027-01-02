@@ -48,6 +48,54 @@ export function BuildTile({
   build: Build
   size?: number
 }): JSX.Element {
+  if (build.iconUrl) {
+    return (
+      <div
+        className="relative grid shrink-0 place-items-center overflow-hidden rounded-[12px]"
+        style={{
+          width: size,
+          height: size,
+          background: 'rgba(255,255,255,0.07)',
+          boxShadow: 'inset 0 0 0 1px var(--stroke)'
+        }}
+      >
+        <img
+          src={build.iconUrl}
+          alt=""
+          loading="lazy"
+          className="relative size-[74%] rounded-[6px] object-contain"
+          onError={(e) => {
+
+            e.currentTarget.style.display = 'none'
+          }}
+        />
+      </div>
+    )
+  }
+
+  if (build.iconBg && build.iconSymbol) {
+    return (
+      <div
+        className="relative grid shrink-0 place-items-center overflow-hidden rounded-[12px]"
+        style={{
+          width: size,
+          height: size,
+          backgroundImage: `url('./icons/${build.iconBg}.png')`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          boxShadow: 'inset 0 0 0 1px var(--stroke)'
+        }}
+      >
+        <img
+          src={`./icons/${build.iconSymbol}.png`}
+          alt=""
+          className="relative object-contain"
+          style={{ width: '58%', height: '58%' }}
+        />
+      </div>
+    )
+  }
+
   const Icon = LOADER_ICON[build.loader]
 
   return (
@@ -60,20 +108,7 @@ export function BuildTile({
         boxShadow: 'inset 0 0 0 1px var(--stroke)'
       }}
     >
-      {build.iconUrl ? (
-        <img
-          src={build.iconUrl}
-          alt=""
-          loading="lazy"
-          className="relative size-[74%] rounded-[6px] object-contain"
-          onError={(e) => {
-
-            e.currentTarget.style.display = 'none'
-          }}
-        />
-      ) : (
-        <Icon className="relative size-[52%] text-[var(--text-dim)]" />
-      )}
+      <Icon className="relative size-[52%] text-[var(--text-dim)]" />
     </div>
   )
 }

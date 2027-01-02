@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type Language = 'ru' | 'en'
-export type Theme = 'dark' | 'light'
+export type Theme = 'dark' | 'light' | 'minimal' | 'amoled' | 'blue'
 
 export interface Settings {
   animations: boolean
@@ -14,6 +14,12 @@ export interface Settings {
 
   language: Language
   theme: Theme
+  accentColor: string
+  customAccent: string
+  panelOpacity: number
+  panelBlur: number
+  backgroundImage: string
+  homeLayout: 'library' | 'play'
 
   onboarded: boolean
 
@@ -46,6 +52,12 @@ export const DEFAULT_SETTINGS: Settings = {
   snow: true,
   language: 'ru',
   theme: 'dark',
+  accentColor: '#ffffff',
+  customAccent: '#f472b6',
+  panelOpacity: 1,
+  panelBlur: 12,
+  backgroundImage: '',
+  homeLayout: 'library',
   onboarded: false,
 
   ram: 4096,
@@ -68,7 +80,7 @@ interface SettingsStore extends Settings {
   reset: () => void
 }
 
-export const SETTINGS_VERSION = 7
+export const SETTINGS_VERSION = 8
 
 const migrate = (state: unknown, version: number): unknown => {
   const data = state as Partial<Settings> & { accent?: unknown }
@@ -90,9 +102,25 @@ const migrate = (state: unknown, version: number): unknown => {
   if (version < 6) {
     data.onboarded = true
   }
-  if (data.theme !== 'light' && data.theme !== 'dark') data.theme = 'dark'
+  if (!['dark', 'light', 'minimal', 'amoled', 'blue'].includes(data.theme ?? '')) data.theme = 'dark'
   if (version < 7 && data.language !== 'en' && data.language !== 'ru') {
     data.language = 'ru'
+  }
+  if (version < 8) {
+    if (typeof data.accentColor !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(data.accentColor)) {
+      data.accentColor = '#ffffff'
+    }
+    if (typeof data.customAccent !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(data.customAccent)) {
+      data.customAccent = '#f472b6'
+    }
+    if (typeof data.panelOpacity !== 'number' || data.panelOpacity < 0.4 || data.panelOpacity > 1) {
+      data.panelOpacity = 1
+    }
+    if (typeof data.panelBlur !== 'number' || data.panelBlur < 0 || data.panelBlur > 40) {
+      data.panelBlur = 12
+    }
+    if (typeof data.backgroundImage !== 'string') data.backgroundImage = ''
+    if (data.homeLayout !== 'library' && data.homeLayout !== 'play') data.homeLayout = 'library'
   }
 
   return data
@@ -125,6 +153,7 @@ export const useSettings = create<SettingsStore>()(
     {
       name: 'aeterna.settings',
       version: SETTINGS_VERSION,
+      partialize: ({ backgroundImage, ...settings }) => ({ ...settings, backgroundImage: backgroundImage.length < 1500000 ? backgroundImage : '' }),
       migrate
     }
   )

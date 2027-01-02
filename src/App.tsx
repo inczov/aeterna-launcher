@@ -1,3 +1,4 @@
+import { useTheme } from './useTheme'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { motion } from 'framer-motion'
 import { Background } from '@/components/common/Background'
@@ -83,7 +84,7 @@ export function App(): JSX.Element {
   const splashOn = useSettings((s) => s.splash)
   const gameDir = useSettings((s) => s.gameDir)
   const language = useSettings((s) => s.language)
-  const theme = useSettings((s) => s.theme)
+  useTheme()
   const autoUpdate = useSettings((s) => s.autoUpdate)
   const Page = PAGES[page]
 
@@ -99,10 +100,7 @@ export function App(): JSX.Element {
     void configApi.set({ autoUpdate }).catch(() => undefined)
   }, [autoUpdate])
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
-  }, [theme])
+
 
   useEffect(() => installGlobalMotion(), [])
 

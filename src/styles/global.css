@@ -704,29 +704,29 @@ h4 {
   color: #171717 !important;
 }
 
-:root[data-theme='light'] .bg-black\\/10,
-:root[data-theme='light'] .bg-black\\/20,
-:root[data-theme='light'] .bg-black\\/30,
-:root[data-theme='light'] .bg-black\\/40,
-:root[data-theme='light'] .bg-black\\/50,
-:root[data-theme='light'] .bg-black\\/60,
-:root[data-theme='light'] .bg-black\\/70,
-:root[data-theme='light'] .bg-black\\/80,
-:root[data-theme='light'] .bg-black\\/90 {
+:root[data-theme='light'] .bg-black\/10,
+:root[data-theme='light'] .bg-black\/20,
+:root[data-theme='light'] .bg-black\/30,
+:root[data-theme='light'] .bg-black\/40,
+:root[data-theme='light'] .bg-black\/50,
+:root[data-theme='light'] .bg-black\/60,
+:root[data-theme='light'] .bg-black\/70,
+:root[data-theme='light'] .bg-black\/80,
+:root[data-theme='light'] .bg-black\/90 {
   background-color: #f5f5f5 !important;
 }
 
 :root[data-theme='light'] .text-white,
-:root[data-theme='light'] .text-white\\/50,
-:root[data-theme='light'] .text-white\\/60,
-:root[data-theme='light'] .text-white\\/70,
-:root[data-theme='light'] .text-white\\/80 {
+:root[data-theme='light'] .text-white\/50,
+:root[data-theme='light'] .text-white\/60,
+:root[data-theme='light'] .text-white\/70,
+:root[data-theme='light'] .text-white\/80 {
   color: var(--text) !important;
 }
 
-:root[data-theme='light'] .border-white\\/10,
-:root[data-theme='light'] .border-white\\/20,
-:root[data-theme='light'] .border-white\\/30 {
+:root[data-theme='light'] .border-white\/10,
+:root[data-theme='light'] .border-white\/20,
+:root[data-theme='light'] .border-white\/30 {
   border-color: var(--stroke) !important;
 }
 
@@ -807,5 +807,77 @@ h4 {
   mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%201000%201000%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20transform%3D%22rotate(180%20500%20500)%22%20d%3D%22M0%200%20L760%200%20C762%208.4%20763.9%2016.6%20766%2025.1%20C768%2033.5%20770.5%2042%20772.3%2050.6%20C774.2%2059.2%20776%2067.9%20777.1%2076.5%20C778.2%2085.2%20778.8%2093.9%20778.8%20102.5%20C778.8%20111.2%20778.2%20119.8%20777.2%20128.3%20C776.2%20136.8%20774.7%20145.3%20772.9%20153.7%20C771.2%20162.2%20769.2%20170.5%20766.8%20178.8%20C764.4%20187%20761.7%20195.3%20758.6%20203.3%20C755.4%20211.3%20751.8%20219.2%20747.6%20226.8%20C743.5%20234.4%20738.7%20241.8%20733.7%20249.1%20C728.7%20256.3%20723%20263.2%20717.8%20270.2%20C712.6%20277.2%20707.1%20283.9%20702.5%20291%20C698%20298.1%20693.8%20305.2%20690.6%20312.9%20C687.4%20320.6%20685.2%20328.6%20683.4%20337%20C681.6%20345.4%20681%20354.5%20679.8%20363.4%20C678.7%20372.3%20678.2%20381.7%20676.3%20390.5%20C674.4%20399.2%20672.3%20408%20668.6%20415.7%20C664.8%20423.5%20659.9%20430.7%20654%20437%20C648.1%20443.3%20640.6%20448.6%20633%20453.6%20C625.4%20458.6%20616.6%20462.6%20608.5%20466.9%20C600.5%20471.3%20592%20475.2%20584.6%20479.8%20C577.2%20484.4%20570.2%20489.2%20563.9%20494.5%20C557.6%20499.9%20552.1%20505.9%20546.6%20512%20C541.1%20518%20536.3%20524.7%20530.8%20530.8%20C525.4%20536.9%20519.9%20543.2%20513.8%20548.6%20C507.6%20554%20501%20558.9%20493.9%20563.2%20C486.8%20567.4%20479%20570.9%20471.3%20574.2%20C463.5%20577.5%20455.3%20580.2%20447.4%20583.1%20C439.5%20586%20431.6%20588.6%20423.9%20591.6%20C416.2%20594.5%20408.8%20597.7%20401.4%20600.8%20C394%20603.8%20386.8%20607.2%20379.4%20610.1%20C372%20613%20364.5%20615.8%20356.8%20618.1%20C349.2%20620.3%20341.2%20622%20333.3%20623.6%20C325.4%20625.2%20317.3%20626.1%20309.5%20627.6%20C301.7%20629.1%20293.9%20630.2%20286.7%20632.7%20C279.4%20635.1%20272.5%20638%20266.1%20642.3%20C259.6%20646.6%20253.7%20652.2%20247.9%20658.6%20C242.1%20665%20236.7%20673%20231.1%20680.8%20C225.5%20688.7%20220.1%20697.7%20214.1%20705.7%20C208.1%20713.7%20202%20722%20195.3%20728.8%20C188.6%20735.6%20181.5%20741.7%20174.1%20746.6%20C166.7%20751.4%20158.7%20755%20150.7%20757.9%20C142.8%20760.7%20134.4%20762.3%20126.1%20763.8%20C117.8%20765.2%20109.3%20765.8%20100.9%20766.4%20C92.5%20767.1%2084%20767.3%2075.6%20767.5%20C67.2%20767.6%2058.7%20767.7%2050.3%20767.4%20C41.9%20767%2033.4%20766.6%2025.1%20765.4%20C16.7%20764.2%208.4%20761.8%200%20760%20L0%200%20Z%22/%3E%3C/svg%3E");
   -webkit-mask-position: right bottom;
   mask-position: right bottom;
+}
+
+:root {
+  --panel-blur: 12px;
+  --panel-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.006));
+}
+
+:root[data-theme='minimal'] {
+  --bg: #0c0c0e;
+  --chrome: #0c0c0e;
+  --bg-elevated: #121215;
+  --panel: #141418;
+  --panel-strong: #1a1a20;
+  --panel-hover: #23232a;
+  --stroke: rgba(255, 255, 255, 0.08);
+  --stroke-strong: rgba(255, 255, 255, 0.14);
+  --panel-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+}
+
+:root[data-theme='amoled'] {
+  --bg: #000000;
+  --chrome: #000000;
+  --bg-elevated: #000000;
+  --panel: #000000;
+  --panel-strong: #050505;
+  --panel-hover: #0d0d0d;
+  --stroke: rgba(255, 255, 255, 0.07);
+  --stroke-strong: rgba(255, 255, 255, 0.13);
+  --panel-bg: rgba(0, 0, 0, 0.92);
+}
+
+:root[data-theme='blue'] {
+  --bg: #050a16;
+  --chrome: #050a16;
+  --bg-elevated: #0a1224;
+  --panel: #0c162b;
+  --panel-strong: #111f3a;
+  --panel-hover: #182b4d;
+  --stroke: rgba(148, 187, 255, 0.14);
+  --stroke-strong: rgba(148, 187, 255, 0.24);
+  --divider: rgba(148, 187, 255, 0.14);
+  --panel-bg: linear-gradient(180deg, rgba(22, 40, 74, 0.6), rgba(10, 20, 40, 0.45));
+}
+
+:root[data-theme='light'] {
+  --panel-bg: rgba(255, 255, 255, 0.92);
+}
+
+.panel,
+.card {
+  background: var(--panel-bg);
+  backdrop-filter: blur(var(--panel-blur)) saturate(100%);
+  -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(100%);
+}
+
+:root[data-theme='light'] .panel,
+:root[data-theme='light'] .card {
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root[data-custom-bg='1'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--custom-bg);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.45;
+  pointer-events: none;
 }
 
