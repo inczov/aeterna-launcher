@@ -56,6 +56,7 @@ export function Popover({
         <motion.div
           data-portal-popover
           onMouseDown={(e) => e.stopPropagation()}
+          onWheel={e => e.stopPropagation()}
           initial={{ opacity: 0, y: side === 'up' ? 8 : -8, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: side === 'up' ? 6 : -6, scale: 0.98, transition: { duration: 0.13 } }}

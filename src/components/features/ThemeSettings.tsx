@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ImagePlus, Trash2 } from 'lucide-react'
+import { Check, ImagePlus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Row, Segmented } from '@/components/ui/Controls'
 import { useSettings, type Theme } from '@/store/settings'
 import { T } from '@/lib/t'
 
-import { paintAccent, palettes } from '@/useTheme'
+import { paintAccent } from '@/useTheme'
+import { palettes } from '@/lib/themes'
 
 function CustomColor({accent}:{accent:string}) {
   const input = useRef<HTMLInputElement>(null)
@@ -68,13 +69,16 @@ export function ThemeSettings(): JSX.Element {
     <div className="space-y-5">
       <div className="theme-gallery">
         {(Object.keys(palettes) as Theme[]).map(id=>{
-          const [name,base,accent,glow] = palettes[id]
-          return <button type="button" key={id} aria-pressed={s.theme===id}
-            onClick={()=>useSettings.setState({theme:id,accentColor:accent,panelOpacity:id==='amoled'?1:.76})}>
-            <span className="theme-window" style={{background:'radial-gradient(ellipse at 86% 20%,'+glow+',transparent 78%),'+base,color:accent}}>
-              <i/><i/><i/><i/>
+          const {name,base,accent,surface,raised,text} = palettes[id]
+          return <button type="button" key={id} aria-pressed={s.theme===id} style={{background:base,color:text}}
+            onClick={()=>useSettings.setState({theme:id,accentColor:accent,panelOpacity:id==='light'?.88:.78,panelBlur:16})}>
+            <span className="theme-name">
+              {name}
+              {s.theme===id && <Check size={15} strokeWidth={2.2} aria-hidden/>}
             </span>
-            <span>{name}</span>
+            <span className="theme-swatches" aria-hidden>
+              {[surface,raised,accent,text].map(color=><i key={color} style={{background:color}}/>)}
+            </span>
           </button>
         })}
       </div>

@@ -1,16 +1,6 @@
 import { useLayoutEffect } from 'react'
-import { useSettings, type Theme } from './store/settings'
-
-export const palettes: Record<Theme, [string,string,string,string]> = {
-  dark: ['Eternal', '#160f18', '#f094ac', '#8e384e'],
-  minimal: ['Графит', '#191b21', '#cfdae9', '#414550'],
-  light: ['Фарфор', '#f3f5fc', '#5241b4', '#b5c5ee'],
-  amoled: ['AMOLED', '#000000', '#ffffff', '#000000'],
-  blue: ['Глубина', '#071429', '#85bbff', '#154e96'],
-  aurora: ['Аврора', '#061918', '#67e9c2', '#12675a'],
-  violet: ['Сумерки', '#160e2b', '#c5abff', '#5c37ae'],
-  sunset: ['Янтарь', '#21140d', '#ffbc77', '#9c4126']
-}
+import { useSettings } from './store/settings'
+import { palettes } from './lib/themes'
 
 export function paintAccent(hex: string) {
   if (!/^#[a-f0-9]{6}$/i.test(hex)) return
@@ -34,11 +24,13 @@ export function useTheme() {
   const image = useSettings(s=>s.backgroundImage)
   useLayoutEffect(()=>{
     const root = document.documentElement
-    const [,base,,glow] = palettes[theme] ?? palettes.dark
+    const {base,surface,raised,text} = palettes[theme] ?? palettes.dark
     root.dataset.theme = theme
     root.style.colorScheme = theme==='light'?'light':'dark'
     root.style.setProperty('--base',base)
-    root.style.setProperty('--glow',glow)
+    root.style.setProperty('--surface',surface)
+    root.style.setProperty('--raised',raised)
+    root.style.setProperty('--ink',text)
   },[theme])
   useLayoutEffect(()=>paintAccent(accent),[accent])
   useLayoutEffect(()=>{

@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sounds: true,
   volume: 0.45,
   splash: true,
-  snow: true,
+  snow: false,
   language: 'ru',
   theme: 'dark',
   accentColor: '#f094ac',

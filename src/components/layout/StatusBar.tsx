@@ -229,6 +229,7 @@ export function StatusBar(): JSX.Element {
 
       <Popover
         width={330}
+        className="account-menu"
         side="up"
         align="left"
         trigger={({ toggle }) => (
@@ -295,7 +296,7 @@ export function StatusBar(): JSX.Element {
 
             <div className="my-1 h-px bg-[var(--stroke)]" />
 
-            <div className="max-h-[240px] overflow-y-auto">
+            <div className="account-rows">
               {accounts.map((a) => (
                 <button
                   key={a.id}

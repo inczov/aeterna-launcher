@@ -78,62 +78,19 @@
   color: var(--text-mute);
 }
 
-.st-spacer {
-  flex: 1 1 auto;
-}
-
+.st-toolbar {justify-content:space-between}
 .st-cards {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:16px;
+  padding:8px 0 22px;
 }
-
-.st-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 15px 16px;
-  min-height: 98px;
-}
-
-.st-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-dim);
-}
-
-.st-card-icon {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-xs);
-  background: rgba(var(--accent-rgb), 0.1);
-  color: var(--text);
-}
-
-.st-card-value {
-  font-size: 23px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
-.st-card-hint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11.5px;
-  color: var(--text-mute);
-}
-
+.st-cards dt {color:var(--text-dim);font-size:13px;margin-bottom:4px}
+.st-cards dd {font-size:clamp(20px,2.4cqw,28px);font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.st-view {display:flex;gap:3px}
+.st-view button {padding:7px;border-radius:8px;color:var(--text-mute)}
+.st-view button:hover {color:var(--text)}
+.st-view button[aria-pressed=true] {background:var(--panel-strong);color:var(--text)}
 .st-stack {
   display: flex;
   flex-direction: column;
@@ -158,7 +115,7 @@
   align-items: center;
   gap: 8px;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text);
 }
 
@@ -177,7 +134,7 @@
 
 .st-chart svg {
   width: 100%;
-  height: 240px;
+  height: 185px;
   overflow: visible;
 }
 
@@ -342,81 +299,6 @@
   transform: none;
 }
 
-.st-week-scroll {
-  overflow-x: auto;
-}
-
-.st-week-grid {
-  display: grid;
-  grid-template-columns: 34px repeat(24, minmax(9px, 1fr)) 64px;
-  gap: 2px;
-  min-width: 560px;
-}
-
-.st-week-axis {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9.5px;
-  color: var(--text-mute);
-  font-variant-numeric: tabular-nums;
-}
-
-.st-week-day {
-  display: flex;
-  align-items: center;
-  font-size: 11px;
-  color: var(--text-dim);
-}
-
-.st-hour-cell {
-  height: 18px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--stroke);
-  transition: transform var(--dur-fast) var(--ease);
-}
-
-.st-hour-cell:hover {
-  transform: scale(1.12);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.8);
-}
-
-.st-hour-total {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 4px;
-  font-size: 10px;
-  color: var(--text-mute);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.st-year {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.st-year-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.st-year-title {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.st-year-desc {
-  font-size: 12.5px;
-  color: var(--text-dim);
-}
-
 .st-loading {
   display: flex;
   align-items: center;
@@ -429,13 +311,6 @@
 
 
 .st-page {container-type:inline-size}
-.st-cards {grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
-.st-card {padding:16px 12px;gap:8px;min-height:110px}
-.st-card-icon {display:none}
-.st-card-value {font-weight:780;font-size:clamp(17px,1.9cqw,28px)}
-.st-section-title {font-weight:750;font-size:18px}
-.st-chart-bar {fill:url(#st-column)}
-.st-chart-bar[data-active=true] {fill:var(--accent)}
 .st-lower {grid-template-columns:minmax(0,1fr)}
 .st-cal-months {margin-left:28px;min-width:585px}
 .st-cal-body {min-width:613px}

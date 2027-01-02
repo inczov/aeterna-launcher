@@ -204,7 +204,7 @@ function NavButton({
 
           <motion.span
             layoutId="nav-active"
-            className="absolute inset-0 -z-10 rounded-full bg-[linear-gradient(180deg,rgba(255,255,255,0.11),rgba(255,255,255,0.04))] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_0_0_1px_rgba(255,255,255,0.09)]"
+            className="nav-selection absolute inset-0 -z-10"
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           />
         </>

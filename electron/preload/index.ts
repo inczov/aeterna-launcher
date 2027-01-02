@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { UpdateEvent, UpdateState } from '../../shared/update'
 
 export interface AppInfo {
+  previewStats?: boolean
   version: string
   platform: NodeJS.Platform
   arch: string
@@ -739,7 +740,7 @@ const api = {
       ipcRenderer.invoke('game:launch', options),
 
     stop: (): Promise<boolean> => ipcRenderer.invoke('game:stop'),
-    playtime: (): Promise<import('../../shared/playtime').PlaytimeData> => ipcRenderer.invoke('game:playtime'),
+    playtime: (): Promise<import('../../shared/playtime').PlaytimeData & {preview?: import('../../shared/playtime').PlaytimeData}> => ipcRenderer.invoke('game:playtime'),
     running: (): Promise<boolean> => ipcRenderer.invoke('game:running'),
 
     onInstallProgress: (cb: (p: InstallProgressEvent) => void): (() => void) => {

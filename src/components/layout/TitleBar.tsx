@@ -30,24 +30,7 @@ export function TitleBar(): JSX.Element {
 
   const toggleTheme = (): void => {
     const next = theme === 'light' ? 'dark' : 'light'
-    const root = document.documentElement
-    const motionEnabled = useSettings.getState().animations &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-
-
-    if (motionEnabled && 'startViewTransition' in document) {
-      const transitionDocument = document as Document & {
-        startViewTransition?: (callback: () => void) => { finished?: Promise<void> }
-      }
-      transitionDocument.startViewTransition?.(() => {
-        root.dataset.theme = next
-        root.style.colorScheme = next
-        setSetting('theme', next)
-      })
-    } else {
-      setSetting('theme', next)
-    }
+    setSetting('theme', next)
   }
 
   return (

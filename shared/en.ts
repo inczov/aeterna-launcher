@@ -852,6 +852,8 @@ export const EN: Record<string, string> = {
   'Запусти игру хоть раз — здесь появятся часы, сессии, календарь и итоги года.': 'Run the game at least once - here will appear hours, sessions, a calendar and yearly summaries.',
   'Статистика пока пуста': 'Statistics are empty for now',
   'Загружаем статистику…': 'Loading statistics…',
+  'Итоги года': 'Year in review',
+  '{h}ч {m}м': '{h}h {m}m',
   'Итоги года картинкой': 'Year in review as a picture',
   'время в игре, ритм сессий и итоги года': 'playtime, session rhythm and yearly summaries',
   'Статистика': 'Statistics',

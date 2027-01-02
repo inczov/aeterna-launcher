@@ -80,22 +80,6 @@ export function Background(): JSX.Element {
         ))}
 
 
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(120% 46% at 50% 108%, rgba(var(--accent-rgb),0.06), transparent 62%)'
-        }}
-      />
-
-
-      <div
-        className="absolute inset-0 background-vignette"
-        style={{
-          background:
-            'radial-gradient(ellipse 90% 70% at 50% 42%, transparent 34%, rgba(0,0,0,0.32) 100%)'
-        }}
-      />
     </div>
   )
 }

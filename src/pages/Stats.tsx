@@ -1,19 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
-import { motion } from 'framer-motion'
-import {
-  Activity,
-  BarChart3,
-  CalendarDays,
-  ChevronDown,
-  Clock3,
-  Download,
-  Flame,
-  ImageDown,
-  Layers,
-  Sparkles,
-  Timer,
-  Trophy
-} from 'lucide-react'
+import { Activity, BarChart3, ChevronDown, Download, LineChart } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { gameApi } from '@/lib/api'
@@ -35,7 +21,6 @@ type HoverInfo = { left: number; top: number; date: string; value: string }
 const EMPTY_DATA: PlaytimeData = {
   totalMinutes: 0,
   days: [],
-  weekdayHours: [],
   builds: []
 }
 
@@ -203,7 +188,6 @@ function drawYearCard(params: {
   topBuild: string | null
   months: number[]
   monthLabels: string[]
-  weekdayHours: number[][]
 }): string {
   const canvas = document.createElement('canvas')
   canvas.width = 1200
@@ -220,12 +204,6 @@ function drawYearCard(params: {
   const font = "Inter, 'Segoe UI', system-ui, sans-serif"
 
   ctx.fillStyle = bg
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-
-  const glow = ctx.createRadialGradient(1010, 90, 20, 1010, 90, 620)
-  glow.addColorStop(0, `rgba(${rgb}, 0.24)`)
-  glow.addColorStop(1, `rgba(${rgb}, 0)`)
-  ctx.fillStyle = glow
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
   ctx.strokeStyle = `rgba(${rgb}, 0.18)`
@@ -314,21 +292,6 @@ function drawYearCard(params: {
     ctx.fillText(label, x + (barW - labelW) / 2, baseY + 20)
   })
 
-  const matrix = params.weekdayHours
-  const hourMax = Math.max(0, ...matrix.flat())
-  const miniX = 64
-  const miniY = 612
-  const cellW = 21
-  const cellH = 5
-
-  for (let d = 0; d < 7; d++) {
-    for (let h = 0; h < 24; h++) {
-      const value = matrix[d]?.[h] ?? 0
-      ctx.fillStyle = `rgba(${rgb}, ${value > 0 && hourMax > 0 ? 0.15 + 0.85 * (value / hourMax) : 0.07})`
-      ctx.fillRect(miniX + h * (cellW + 1), miniY + d * (cellH + 1), cellW, cellH)
-    }
-  }
-
   ctx.fillStyle = dim
   ctx.font = `400 12px ${font}`
   ctx.fillText(T('Aeterna · {year}', { year: params.year }), 990, 630)
@@ -341,6 +304,8 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
   const loc = locale()
 
   const [fetched, setFetched] = useState<PlaytimeData | null>(data ?? null)
+  const [preview, setPreview] = useState<PlaytimeData>()
+  const [showPreview, setShowPreview] = useState(() => localStorage.getItem('stats.preview') !== 'off')
   const [loading, setLoading] = useState(!data)
   const [period, setPeriod] = useState<Period>(30)
   const [buildId, setBuildId] = useState('all')
@@ -348,7 +313,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
   const [mode, setMode] = useState<ChartMode>('bars')
   const [hover, setHover] = useState<number | null>(null)
   const [calHover, setCalHover] = useState<string | null>(null)
-  const [hourHover, setHourHover] = useState<string | null>(null)
 
   useEffect(() => {
     if (data) {
@@ -359,7 +323,11 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     let alive = true
     setLoading(true)
     const refresh = () => void gameApi.playtime()
-      .then(reply => { if (alive) setFetched(reply) })
+      .then(reply => {
+        if (!alive) return
+        setFetched(reply)
+        setPreview(reply.preview)
+      })
       .catch(() => { if (alive) toast({tone:'error',title:T('Не удалось загрузить статистику')}) })
       .finally(() => { if (alive) setLoading(false) })
     refresh()
@@ -372,7 +340,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     }
   }, [data, toast])
 
-  const source = data ?? fetched ?? EMPTY_DATA
+  const source = data ?? (showPreview && preview ? preview : fetched) ?? EMPTY_DATA
 
   const dateFmt = useMemo(
     () => new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short' }),
@@ -394,7 +362,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
 
   const dayMap = useMemo(() => aggregate(source.days, buildId), [source.days, buildId])
   const series = useMemo(() => buildSeries(dayMap, period), [dayMap, period])
-  const streakInfo = useMemo(() => streaks(dayMap), [dayMap])
 
   const summary = useMemo(() => {
     const periodMinutes = series.reduce((sum, p) => sum + p.minutes, 0)
@@ -404,30 +371,15 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
       buildId === 'all'
         ? Math.max(0, source.totalMinutes || [...dayMap.values()].reduce((s, a) => s + a.minutes, 0))
         : [...dayMap.values()].reduce((s, a) => s + a.minutes, 0)
-    const spanDays = period > 0 ? period : Math.max(1, series.length)
     const avgMinutes = activeDays > 0 ? periodMinutes / activeDays : 0
-    const builds = source.builds.filter((b) => b.minutes > 0 && (buildId === 'all' || b.id === buildId))
-    const topBuild = [...builds].sort((a, b) => b.minutes - a.minutes)[0] ?? null
-    const { current: currentStreak, best: bestStreak } = streakInfo
-    return {
-      periodMinutes,
-      periodSessions,
-      activeDays,
-      totalMinutes,
-      spanDays,
-      avgMinutes,
-      buildsCount: builds.length,
-      topBuild,
-      currentStreak,
-      bestStreak
-    }
-  }, [series, buildId, dayMap, source, streakInfo])
+    return {periodMinutes, periodSessions, activeDays, totalMinutes, avgMinutes}
+  }, [series, buildId, dayMap, source.totalMinutes])
 
   const chart = useMemo(() => {
     const values = series.map((p) => (metric === 'minutes' ? p.minutes : p.sessions))
     const rawMax = Math.max(1, ...values)
-    const stepUnit = metric === 'minutes' ? (rawMax > 600 ? 120 : rawMax > 180 ? 60 : 30) : Math.max(1, Math.ceil(rawMax / 8))
-    const max = Math.ceil(rawMax / stepUnit) * stepUnit
+    const stepUnit = metric === 'sessions' ? 1 : rawMax > 180 ? 60 : rawMax > 60 ? 30 : 15
+    const max = Math.ceil(rawMax / (4 * stepUnit)) * 4 * stepUnit
     const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f))
     const tickLabel = (v: number): string =>
       metric === 'minutes' ? formatCompact(v) : String(v)
@@ -472,38 +424,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     return { weeks, monthLabels, maxMinutes, active365 }
   }, [dayMap, monthFmt])
 
-  const weekdayHours = useMemo(() => {
-    const hours = source.builds.find(b => b.id === buildId)?.hours ?? source.weekdayHours
-    const matrix: number[][] = Array.from({ length: 7 }, (_, d) =>
-      Array.from({ length: 24 }, (_, h) => Math.max(0, Number(hours[d]?.[h]) || 0))
-    )
-    const weekdayTotals = matrix.map((row) => row.reduce((s, v) => s + v, 0))
-    const hourTotals = Array.from({ length: 24 }, (_, h) =>
-      matrix.reduce((s, row) => s + (row[h] ?? 0), 0)
-    )
-    let peakDay = 0
-    let peakHour = 0
-    let peakValue = 0
-    matrix.forEach((row, d) => {
-      row.forEach((value, h) => {
-        if (value > peakValue) {
-          peakValue = value
-          peakDay = d
-          peakHour = h
-        }
-      })
-    })
-    return {
-      matrix,
-      weekdayTotals,
-      hourTotals,
-      maxCell: Math.max(1, peakValue),
-      peakDay,
-      peakHour,
-      peakValue
-    }
-  }, [source, buildId])
-
   const hoverInfo = useMemo<HoverInfo | null>(() => {
     if (hover === null || !series[hover]) return null
     const point = series[hover]
@@ -531,16 +451,22 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
 
   const downloadCard = (): void => {
     const yearDays = new Map([...dayMap].filter(([key])=>key.startsWith(monthBuckets.year+'-')))
+    const minutes = new Map<string, number>()
+    for (const row of source.days) {
+      if (yearDays.has(row.day) && (buildId === 'all' || row.buildId === buildId)) {
+        minutes.set(row.buildId, (minutes.get(row.buildId) ?? 0) + row.minutes)
+      }
+    }
+    const favorite = [...minutes].sort((a,b)=>b[1]-a[1])[0]?.[0]
     const url = drawYearCard({
       year: monthBuckets.year,
       totalMinutes: monthBuckets.months.reduce((sum,n)=>sum+n,0),
       activeDays: yearDays.size,
       sessions: [...yearDays.values()].reduce((s,c)=>s+c.sessions,0),
       bestStreak: streaks(yearDays).best,
-      topBuild: summary.topBuild?.name ?? null,
+      topBuild: source.builds.find(b=>b.id === favorite)?.name ?? null,
       months: monthBuckets.months,
-      monthLabels: monthBuckets.labels,
-      weekdayHours: weekdayHours.matrix
+      monthLabels: monthBuckets.labels
     })
     if (!url) return
     const link = document.createElement('a')
@@ -578,19 +504,16 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     <div className="h-full overflow-y-auto">
       <div className="st-page">
         <PageHeader
-          title={T('Статистика')}
-          subtitle={T('время в игре, ритм сессий и итоги года')}
-          actions={
-            <Button
-              variant="soft"
-              size="sm"
-              icon={<ImageDown className="size-4" />}
-              disabled={!hasData}
-              onClick={downloadCard}
-            >
-              {T('Итоги года картинкой')}
-            </Button>
-          }
+          title={preview && showPreview ? 'Статистика · демо' : T('Статистика')}
+          actions={<>
+            {preview && <Button size="sm" variant="soft" onClick={()=>{
+              localStorage.setItem('stats.preview',showPreview ? 'off' : 'on')
+              setBuildId('all')
+              setShowPreview(!showPreview)
+            }}>{showPreview ? 'Моя статистика' : 'Показать демо'}</Button>}
+            <Button variant="ghost" size="sm" icon={<Download className="size-4" />}
+              disabled={!hasData} onClick={downloadCard}>{T('Итоги года')}</Button>
+          </>}
         />
 
         {loading ? (
@@ -608,6 +531,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                     key={p}
                     type="button"
                     className="st-chip"
+                    aria-pressed={period === p}
                     data-active={period === p}
                     onClick={() => setPeriod(p)}
                   >
@@ -633,106 +557,34 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                 <ChevronDown className="st-select-icon size-4" />
               </div>
 
-              <div className="st-spacer" />
 
-              <div className="st-seg" role="group" aria-label={T('Показатель')}>
-                <button
-                  type="button"
-                  className="st-chip"
-                  data-active={metric === 'minutes'}
-                  onClick={() => setMetric('minutes')}
-                >
-                  {T('Время')}
-                </button>
-                <button
-                  type="button"
-                  className="st-chip"
-                  data-active={metric === 'sessions'}
-                  onClick={() => setMetric('sessions')}
-                >
-                  {T('Сессии')}
-                </button>
-              </div>
-
-              <div className="st-seg" role="group" aria-label={T('Вид графика')}>
-                <button
-                  type="button"
-                  className="st-chip"
-                  data-active={mode === 'bars'}
-                  onClick={() => setMode('bars')}
-                >
-                  {T('Столбцы')}
-                </button>
-                <button
-                  type="button"
-                  className="st-chip"
-                  data-active={mode === 'lines'}
-                  onClick={() => setMode('lines')}
-                >
-                  {T('Линии')}
-                </button>
-              </div>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="st-cards"
-            >
-              <StatCard
-                icon={<Timer className="size-4" />}
-                label={T('Всего в игре')}
-                value={formatDuration(summary.totalMinutes)}
-                hint={summary.topBuild ? T('Любимая сборка: {name}', { name: summary.topBuild.name }) : undefined}
-              />
-              <StatCard
-                icon={<Clock3 className="size-4" />}
-                label={period === 0 ? T('За всё время') : T('За {n} дней', { n: period })}
-                value={formatDuration(summary.periodMinutes)}
-                hint={T('из {n} дней', { n: summary.spanDays })}
-              />
-              <StatCard
-                icon={<Activity className="size-4" />}
-                label={T('Сессий')}
-                value={String(summary.periodSessions)}
-                hint={pluralize(summary.activeDays, dayWords())}
-              />
-              <StatCard
-                icon={<CalendarDays className="size-4" />}
-                label={T('Активных дней')}
-                value={String(summary.activeDays)}
-                hint={T('из {n} дней', { n: summary.spanDays })}
-              />
-              <StatCard
-                icon={<Flame className="size-4" />}
-                label={T('Дней подряд')}
-                value={String(summary.currentStreak)}
-                hint={T('Рекорд: {v}', { v: pluralize(summary.bestStreak, dayWords()) })}
-              />
-              <StatCard
-                icon={<TrendingIcon />}
-                label={T('В среднем за день')}
-                value={formatDuration(summary.avgMinutes)}
-                hint={T('по дням, когда играли')}
-              />
-              <StatCard
-                icon={<Layers className="size-4" />}
-                label={T('Сборок')}
-                value={String(summary.buildsCount)}
-                hint={summary.topBuild ? summary.topBuild.name : T('пока нет')}
-              />
-            </motion.div>
-
+            <dl className="st-cards">
+              <div><dt>{T('Всего в игре')}</dt><dd>{formatDuration(summary.totalMinutes)}</dd></div>
+              <div><dt>{period ? T('За {n} дней', {n:period}) : T('В среднем за день')}</dt>
+                <dd>{formatDuration(period ? summary.periodMinutes : summary.avgMinutes)}</dd></div>
+              <div><dt>{T('Сессий')}</dt><dd>{summary.periodSessions}</dd></div>
+              <div><dt>{T('Активных дней')}</dt><dd>{summary.activeDays}</dd></div>
+            </dl>
             <div className="st-stack">
               <section className="panel st-section">
                 <div className="st-section-head">
-                  <div className="st-section-title">
-                    <BarChart3 className="size-4" />
-                    {T('Активность по дням')}
+                  <div className="st-seg" role="group" aria-label={T('Показатель')}>
+                    {(['minutes','sessions'] as const).map(key=>(
+                      <button key={key} className="st-chip" aria-pressed={metric===key}
+                        data-active={metric===key} onClick={()=>setMetric(key)}>
+                        {key==='minutes' ? T('Время') : T('Сессии')}
+                      </button>
+                    ))}
                   </div>
-                  <div className="st-section-sub">
-                    {periodLabel(period)} · {metric === 'minutes' ? T('Время') : T('Сессии')}
+                  <div className="st-view">
+                    {(['bars','lines'] as const).map(key=>(
+                      <button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}
+                        title={key==='bars' ? T('Столбцы') : T('Линии')}>
+                        {key==='bars' ? <BarChart3 size={17}/> : <LineChart size={17}/>}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -746,10 +598,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                     aria-label={T('Активность по дням')}
                   >
                     <defs>
-                      <linearGradient id="st-column" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="color-mix(in srgb,var(--accent),white 50%)" />
-                        <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.74" />
-                      </linearGradient>
                       <linearGradient id="st-area" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.32" />
                         <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
@@ -848,7 +696,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                 <section className="panel st-section">
                   <div className="st-section-head">
                     <div className="st-section-title">
-                      <CalendarDays className="size-4" />
                       {T('Календарь активности · 365 дней')}
                     </div>
                     <div className="st-section-sub">
@@ -929,123 +776,11 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                     </div>
                   </div>
                 </section>
-
-                <section className="panel st-section">
-                  <div className="st-section-head">
-                    <div className="st-section-title">
-                      <Activity className="size-4" />
-                      {T('Когда ты играешь')}
-                    </div>
-                    <div className="st-section-sub">
-                      {weekdayHours.peakValue > 0
-                        ? T('Пик: {day}, {hour}:00', {
-                          day: weekdayNames[weekdayHours.peakDay],
-                          hour: weekdayHours.peakHour
-                        })
-                        : T('дни недели и часы')}
-                    </div>
-                  </div>
-
-                  <div className="st-week-scroll">
-                    <div className="st-week-grid">
-                      <span className="st-week-axis">{T('Всего')}</span>
-                      {Array.from({ length: 24 }, (_, h) => (
-                        <span key={`h-${h}`} className="st-week-axis">
-                          {h % 3 === 0 ? h : ''}
-                        </span>
-                      ))}
-                      <span className="st-week-axis">{T('Всего')}</span>
-
-                      {weekdayNames.map((dayName, d) => (
-                        <div key={`row-${d}`} style={{ display: 'contents' }}>
-                          <span className="st-week-day">{dayName}</span>
-                          {Array.from({ length: 24 }, (_, h) => {
-                            const value = weekdayHours.matrix[d][h]
-                            const tip = T('{day}, {hour}:00–{hour2}:00 · {duration}', {
-                              day: dayName,
-                              hour: h,
-                              hour2: (h + 1) % 24,
-                              duration: formatDuration(value)
-                            })
-                            return (
-                              <div
-                                key={`c-${d}-${h}`}
-                                className={`st-hour-cell st-heat-${heatLevel(value, weekdayHours.maxCell)}`}
-                                title={tip}
-                                onMouseEnter={() => setHourHover(tip)}
-                                onMouseLeave={() => setHourHover(null)}
-                              />
-                            )
-                          })}
-                          <span className="st-hour-total">
-                            {formatCompact(weekdayHours.weekdayTotals[d])}
-                          </span>
-                        </div>
-                      ))}
-
-                      <span className="st-week-day">{T('Всего')}</span>
-                      {weekdayHours.hourTotals.map((total, h) => (
-                        <span key={`ht-${h}`} className="st-week-axis" title={formatDuration(total)}>
-                          {total > 0 && h % 3 === 0 ? Math.round(total / 60) : ''}
-                        </span>
-                      ))}
-                      <span className="st-hour-total">
-                        {formatCompact(weekdayHours.weekdayTotals.reduce((s, v) => s + v, 0))}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="st-section-sub" style={{ marginTop: 10, minHeight: 16 }}>
-                    {hourHover ?? T('дни недели и часы')}
-                  </div>
-                </section>
               </div>
-
-              <section className="panel st-section st-year">
-                <div className="st-year-copy">
-                  <div className="st-year-title">
-                    <Trophy className="size-4" style={{ display: 'inline', verticalAlign: '-2px', marginRight: 8 }} />
-                    {T('Итоги года картинкой')}
-                  </div>
-                  <div className="st-year-desc">
-                    {T('Собери карточку с главными цифрами года и сохрани её в PNG')}
-                  </div>
-                </div>
-                <Button variant="primary" size="sm" icon={<Download className="size-4" />} onClick={downloadCard}>
-                  {T('Скачать PNG')}
-                </Button>
-              </section>
             </div>
           </>
         )}
       </div>
     </div>
   )
-}
-
-function StatCard({
-  icon,
-  label,
-  value,
-  hint
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string
-  hint?: string
-}): JSX.Element {
-  return (
-    <div className="card st-card">
-      <div className="st-card-top">
-        <span className="truncate">{label}</span>
-        <span className="st-card-icon">{icon}</span>
-      </div>
-      <div className="st-card-value">{value}</div>
-      <div className="st-card-hint">{hint ?? ''}</div>
-    </div>
-  )
-}
-
-function TrendingIcon(): JSX.Element {
-  return <Sparkles className="size-4" />
 }

@@ -41,7 +41,6 @@
 .landing .statistics {padding:52px 0 42px}
 .landing .statistics .st-page {padding:20px 0 0}
 .landing .statistics .h1 {font-weight:850;font-size:clamp(32px,4vw,48px);letter-spacing:-.05em}
-.landing .statistics .st-card-value {line-height:1.15}
 .landing .statistics .st-toolbar {margin-top:16px}
 .landing .theme-gallery {padding:0}
 .landing .themes>div>.theme-gallery {gap:8px}
