@@ -21,6 +21,7 @@ const RU: Record<string, string> = {
   'settings.appearance': 'Оформление',
   'settings.appearanceHint': 'Внешний вид и анимации лаунчера',
   'settings.snow': 'Снегопад',
+  'settings.snowLight': 'В светлой теме снег скрыт. В тёмных темах сохраняется твой выбор.',
   'settings.snowDesc':
     'Падающие снежинки на фоне. На карточках оседают отдельные бугры: таскаются вдоль кромки, а за краем рассыпаются на снежки и тают.',
   'settings.animations': 'Анимации интерфейса',
@@ -324,6 +325,7 @@ const EN: Record<string, string> = {
   'settings.appearance': 'Appearance',
   'settings.appearanceHint': 'Launcher look and animations',
   'settings.snow': 'Snowfall',
+  'settings.snowLight': 'Snow is hidden in the light theme. Your preference is saved for dark themes.',
   'settings.snowDesc':
     'Falling snowflakes in the background. Snowdrifts settle on cards, slide along the edge and melt when they fall off.',
   'settings.animations': 'Interface animations',

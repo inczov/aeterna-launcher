@@ -71,7 +71,7 @@ export function ThemeSettings(): JSX.Element {
         {(Object.keys(palettes) as Theme[]).map(id=>{
           const {name,base,accent,surface,raised,text} = palettes[id]
           return <button type="button" key={id} aria-pressed={s.theme===id} style={{background:base,color:text}}
-            onClick={()=>useSettings.setState({theme:id,accentColor:accent,panelOpacity:id==='light'?.88:.78,panelBlur:16})}>
+            onClick={()=>useSettings.setState({theme:id,accentColor:accent})}>
             <span className="theme-name">
               {name}
               {s.theme===id && <Check size={15} strokeWidth={2.2} aria-hidden/>}
@@ -101,40 +101,6 @@ export function ThemeSettings(): JSX.Element {
           ))}
           <CustomColor accent={s.accentColor}/>
 
-        </div>
-      </Row>
-
-      <Row title={T('Прозрачность панелей')} description={T('Сделай панели полупрозрачными')}>
-        <div className="flex w-full max-w-[420px] items-center gap-3">
-          <input
-            type="range"
-            min={0.4}
-            max={1}
-            step={0.05}
-            value={s.panelOpacity}
-            onChange={(e) => s.set('panelOpacity', Number(e.target.value))}
-            className="h-1.5 grow cursor-pointer accent-[var(--accent)]"
-          />
-          <span className="w-10 text-right text-[11px] tabular-nums text-[var(--text-dim)]">
-            {Math.round(s.panelOpacity * 100)}%
-          </span>
-        </div>
-      </Row>
-
-      <Row title={T('Размытие за панелями')} description={T('Стекло поверх фона')}>
-        <div className="flex w-full max-w-[420px] items-center gap-3">
-          <input
-            type="range"
-            min={0}
-            max={40}
-            step={2}
-            value={s.panelBlur}
-            onChange={(e) => s.set('panelBlur', Number(e.target.value))}
-            className="h-1.5 grow cursor-pointer accent-[var(--accent)]"
-          />
-          <span className="w-10 text-right text-[11px] tabular-nums text-[var(--text-dim)]">
-            {s.panelBlur}px
-          </span>
         </div>
       </Row>
 

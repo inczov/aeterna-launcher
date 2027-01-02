@@ -33,7 +33,7 @@ const faq = [
   ['Можно ли перенести сборки из другого лаунчера?', 'Да. Eternal найдёт Prism, MultiMC, ATLauncher, Modrinth App и CurseForge. Сборки можно скопировать к себе или запускать прямо из старой папки, ничего не копируя. Работает и с другого диска.'],
   ['Куда писать в техподдержку?', 'В Telegram-бота: ']
 ]
-useSettings.setState({accentColor:'#cf718d',panelOpacity:0.76})
+useSettings.setState({accentColor:'#cf718d'})
 const download='https://github.com/inczov/aeterna-launcher/releases/download/v'+version+'/Aeterna-Setup-'+version+'.exe'
 function Landing(){
   useTheme()
@@ -51,7 +51,7 @@ function Landing(){
   return <main className={embedded?"landing embedded":"landing"}><div className="wrap">
     {!embedded && <header><img src={logo} alt="" width="34"/> Aeterna <a href="#faq">Вопросы</a><a href={download}>Скачать ↓</a></header>}
     <div className="statistics" id="statistics">
-      <small>Демо · пример игровых сессий</small>
+      <small>Пример статистики · вымышленные данные</small>
       <Stats data={demo}/>
     </div>
     <section>

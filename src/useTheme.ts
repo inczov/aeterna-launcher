@@ -19,8 +19,6 @@ export function paintAccent(hex: string) {
 export function useTheme() {
   const theme = useSettings(s=>s.theme)
   const accent = useSettings(s=>s.accentColor)
-  const opacity = useSettings(s=>s.panelOpacity)
-  const blur = useSettings(s=>s.panelBlur)
   const image = useSettings(s=>s.backgroundImage)
   useLayoutEffect(()=>{
     const root = document.documentElement
@@ -33,11 +31,6 @@ export function useTheme() {
     root.style.setProperty('--ink',text)
   },[theme])
   useLayoutEffect(()=>paintAccent(accent),[accent])
-  useLayoutEffect(()=>{
-    const root = document.documentElement
-    root.style.setProperty('--panel-blur',blur+'px')
-    root.style.setProperty('--opacity',opacity*100+'%')
-  },[opacity,blur])
   useLayoutEffect(()=>{
     const root = document.documentElement
     if (image && image.length <= 28*1024*1024) {

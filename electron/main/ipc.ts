@@ -211,7 +211,6 @@ export function registerIpc(): void {
 
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
-    previewStats: process.argv.includes('--preview-stats'),
     platform: process.platform,
     arch: process.arch,
     userData: app.getPath('userData'),

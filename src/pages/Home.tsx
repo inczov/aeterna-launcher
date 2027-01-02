@@ -150,7 +150,7 @@ export function Home(): JSX.Element {
               </span>
             </div>
             </section>
-            {theme === 'dark' && <CardSnow id="home-hero" />}
+            <CardSnow id="home-hero" />
           </div>
 
           <div className="grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -213,7 +213,6 @@ function QuickCard({
   hint: string
   onClick: () => void
 }): JSX.Element {
-  const theme = useSettings((s) => s.theme)
   return (
     <div className="relative rounded-[16px]">
       <button
@@ -236,7 +235,7 @@ function QuickCard({
         </span>
       </button>
 
-      {theme === 'dark' && <CardSnow id={`quick-${title}`} />}
+      <CardSnow id={`quick-${title}`} />
     </div>
   )
 }

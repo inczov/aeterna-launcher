@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
-import { Activity, BarChart3, ChevronDown, Download, LineChart } from 'lucide-react'
+import { Activity, BarChart3, ChevronDown, ChevronLeft, ChevronRight, LineChart } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
-import { Button } from '@/components/ui/Button'
 import { gameApi } from '@/lib/api'
 import { T, locale } from '@/lib/t'
 import { pluralize } from '@/lib/format'
@@ -15,7 +14,6 @@ type Metric = 'minutes' | 'sessions'
 type ChartMode = 'bars' | 'lines'
 type DayAgg = { minutes: number; sessions: number }
 type ChartPoint = DayAgg & { day: string; date: Date }
-type CalCell = DayAgg & { day: string; date: Date }
 type HoverInfo = { left: number; top: number; date: string; value: string }
 
 const EMPTY_DATA: PlaytimeData = {
@@ -31,7 +29,6 @@ const PAD = { left: 50, right: 14, top: 16, bottom: 30 }
 const PLOT_W = CHART_W - PAD.left - PAD.right
 const PLOT_H = CHART_H - PAD.top - PAD.bottom
 
-const dayWords = (): [string, string, string] => [T('день'), T('дня'), T('дней')]
 const sessionWords = (): [string, string, string] => [T('сессия'), T('сессии'), T('сессий')]
 
 function dayKey(date: Date): string {
@@ -92,37 +89,6 @@ function isActive(agg: DayAgg): boolean {
   return agg.minutes > 0 || agg.sessions > 0
 }
 
-function streaks(map: Map<string, DayAgg>): { current: number; best: number } {
-  const active = [...map.entries()]
-    .filter(([, agg]) => isActive(agg))
-    .sort((a, b) => a[0].localeCompare(b[0]))
-
-  let best = 0
-  let run = 0
-  let previous: Date | null = null
-  for (const [key] of active) {
-    const date = fromDayKey(key)
-    if (!date) continue
-    const diff = previous ? Math.round((date.getTime() - previous.getTime()) / 86400000) : 0
-    run = diff === 1 ? run + 1 : 1
-    best = Math.max(best, run)
-    previous = date
-  }
-
-  let current = 0
-  const cursor = todayNoon()
-  if (!map.has(dayKey(cursor)) || !isActive(map.get(dayKey(cursor)) as DayAgg)) {
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  while (true) {
-    const agg = map.get(dayKey(cursor))
-    if (!agg || !isActive(agg)) break
-    current += 1
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  return { current, best }
-}
-
 function buildSeries(map: Map<string, DayAgg>, period: Period): ChartPoint[] {
   const today = todayNoon()
   let start: Date
@@ -148,171 +114,125 @@ function buildSeries(map: Map<string, DayAgg>, period: Period): ChartPoint[] {
   return points
 }
 
-function heatLevel(value: number, max: number): number {
-  if (value <= 0 || max <= 0) return 0
-  const ratio = value / max
-  if (ratio < 0.2) return 1
-  if (ratio < 0.45) return 2
-  if (ratio < 0.75) return 3
-  return 4
-}
+function ActivityCalendar({days, source, buildId}: {
+  days: Map<string, DayAgg>
+  source: PlaytimeData
+  buildId: string
+}): JSX.Element {
+  const loc = locale()
+  const today = todayNoon()
+  const todayKey = dayKey(today)
+  const [month, setMonth] = useState('')
+  const [selected, setSelected] = useState('')
+  const dateLabel = useMemo(() => new Intl.DateTimeFormat(loc, {
+    weekday: 'long', day: 'numeric', month: 'long'
+  }), [loc])
+  const monthLabel = useMemo(() => new Intl.DateTimeFormat(loc, {
+    month: 'long', year: 'numeric'
+  }), [loc])
+  const weekday = useMemo(() => new Intl.DateTimeFormat(loc, { weekday: 'short' }), [loc])
+  const shortMonth = useMemo(() => new Intl.DateTimeFormat(loc, { month: 'short' }), [loc])
 
-function roundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-): void {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + w, y, x + w, y + h, r)
-  ctx.arcTo(x + w, y + h, x, y + h, r)
-  ctx.arcTo(x, y + h, x, y, r)
-  ctx.arcTo(x, y, x + w, y, r)
-  ctx.closePath()
-}
+  const months = useMemo(() => {
+    const now = todayNoon()
+    const oldest = fromDayKey([...days.keys()].sort()[0] ?? '') ?? now
+    const age = (now.getFullYear()-oldest.getFullYear())*12 + now.getMonth()-oldest.getMonth()
+    return Array.from({length: Math.max(13, age + 1)}, (_, i) =>
+      dayKey(new Date(now.getFullYear(), now.getMonth()-i, 1, 12)))
+  }, [days, todayKey])
 
-function cssVar(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return value || fallback
-}
-
-function drawYearCard(params: {
-  year: number
-  totalMinutes: number
-  activeDays: number
-  sessions: number
-  bestStreak: number
-  topBuild: string | null
-  months: number[]
-  monthLabels: string[]
-}): string {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1200
-  canvas.height = 675
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return ''
-
-  const bg = cssVar('--bg', '#080808')
-  const panel = cssVar('--panel-strong', '#141414')
-  const text = cssVar('--text', '#ffffff')
-  const dim = cssVar('--text-dim', '#b8b8b8')
-  const accent = cssVar('--accent', '#ffffff')
-  const rgb = cssVar('--accent-rgb', '255, 255, 255')
-  const font = "Inter, 'Segoe UI', system-ui, sans-serif"
-
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-
-  ctx.strokeStyle = `rgba(${rgb}, 0.18)`
-  ctx.lineWidth = 1
-  roundedRect(ctx, 28, 28, 1144, 619, 24)
-  ctx.stroke()
-
-  ctx.fillStyle = dim
-  ctx.font = `500 14px ${font}`
-  ctx.fillText('AETERNA', 64, 82)
-
-  ctx.fillStyle = text
-  ctx.font = `500 44px ${font}`
-  ctx.fillText(T('Итоги года {year}', { year: params.year }), 64, 140)
-
-  ctx.fillStyle = dim
-  ctx.font = `400 14px ${font}`
-  ctx.fillText(T('Всего в игре'), 64, 196)
-
-  ctx.fillStyle = accent
-  ctx.font = `500 68px ${font}`
-  ctx.fillText(formatDuration(params.totalMinutes), 64, 272)
-
-  const stats: { label: string; value: string }[] = [
-    {
-      label: T('Активных дней'),
-      value: pluralize(params.activeDays, dayWords())
-    },
-    {
-      label: T('Сессий'),
-      value: String(params.sessions)
-    },
-    {
-      label: T('Лучшая серия'),
-      value: pluralize(params.bestStreak, dayWords())
-    },
-    {
-      label: T('Любимая сборка'),
-      value: params.topBuild ?? '–'
-    }
-  ]
-
-  stats.forEach((stat, i) => {
-    const x = 64 + i * 268
-    const y = 318
-    ctx.fillStyle = panel
-    roundedRect(ctx, x, y, 250, 96, 14)
-    ctx.fill()
-    ctx.strokeStyle = `rgba(${rgb}, 0.14)`
-    roundedRect(ctx, x, y, 250, 96, 14)
-    ctx.stroke()
-
-    ctx.fillStyle = dim
-    ctx.font = `400 13px ${font}`
-    ctx.fillText(stat.label, x + 18, y + 32)
-
-    ctx.fillStyle = text
-    ctx.font = `500 21px ${font}`
-    let value = stat.value
-    while (value.length > 20 && value.endsWith('…') === false) value = `${value.slice(0, 19)}…`
-    ctx.fillText(value, x + 18, y + 68)
+  const first = fromDayKey(month) ?? new Date(today)
+  const mondayOffset = (first.getDay() + 6) % 7
+  if (!month) first.setDate(first.getDate() - mondayOffset - 28)
+  const count = month ? new Date(first.getFullYear(), first.getMonth()+1, 0).getDate() : 35
+  const cells = Array.from({length: count}, (_, i) => {
+    const date = new Date(first)
+    date.setDate(first.getDate()+i)
+    const key = dayKey(date)
+    return {date, key, ...(days.get(key) ?? {minutes: 0, sessions: 0})}
   })
-
-  ctx.fillStyle = dim
-  ctx.font = `400 13px ${font}`
-  ctx.fillText(T('По месяцам'), 64, 462)
-
-  const monthMax = Math.max(1, ...params.months)
-  const barArea = 1072
-  const slot = barArea / 12
-  const barW = slot * 0.56
-  const baseY = 574
-  const maxH = 88
-
-  params.months.forEach((minutes, i) => {
-    const x = 64 + i * slot + (slot - barW) / 2
-    const h = Math.max(minutes > 0 ? 3 : 0, (minutes / monthMax) * maxH)
-    ctx.fillStyle = `rgba(${rgb}, ${minutes > 0 ? 0.85 : 0.12})`
-    roundedRect(ctx, x, baseY - h, barW, Math.max(h, 2), 4)
-    ctx.fill()
-
-    ctx.fillStyle = dim
-    ctx.font = `400 11px ${font}`
-    const label = params.monthLabels[i] ?? ''
-    const labelW = ctx.measureText(label).width
-    ctx.fillText(label, x + (barW - labelW) / 2, baseY + 20)
-  })
-
-  ctx.fillStyle = dim
-  ctx.font = `400 12px ${font}`
-  ctx.fillText(T('Aeterna · {year}', { year: params.year }), 990, 630)
-
-  return canvas.toDataURL('image/png')
+  const available = cells.filter(c => c.key <= todayKey)
+  const active = available.filter(isActive)
+  const current = available.find(c => c.key === selected) ?? active.at(-1) ?? available.at(-1)!
+  const max = Math.max(1,...active.map(c=>c.minutes))
+  const index = months.indexOf(month)
+  const chooseMonth = (key: string) => {
+    setMonth(key)
+    setSelected('')
+  }
+  const builds = source.days
+    .filter(row => row.day === current.key && (buildId === 'all' || row.buildId === buildId))
+    .sort((a,b) => b.minutes - a.minutes)
+  const duration = (minutes: number) => minutes < .5 && minutes > 0 ? T('Меньше минуты') : formatDuration(minutes)
+  return (
+    <section className="panel st-section activity-calendar" aria-label={T('Календарь активности')}>
+      <div className="st-section-head">
+        <h2 className="st-section-title">{T('Календарь активности')}</h2>
+        <div className="calendar-nav">
+          <button type="button" onClick={()=>{chooseMonth(''); setSelected(todayKey)}}>{T('Сегодня')}</button>
+          <button type="button" aria-label={T('Предыдущий месяц')} disabled={index === months.length-1}
+            onClick={()=>chooseMonth(months[index < 0 ? 1 : index+1])}><ChevronLeft size={17}/></button>
+          <label>
+            <select aria-label={T('Выбрать месяц')} value={month} onChange={e=>chooseMonth(e.target.value)}>
+              <option value="">{T('Последние 5 недель')}</option>
+              {months.map(key=><option key={key} value={key}>{monthLabel.format(fromDayKey(key)!)}</option>)}
+            </select>
+            <ChevronDown size={14}/>
+          </label>
+          <button type="button" aria-label={T('Следующий месяц')} disabled={index <= 0}
+            onClick={()=>chooseMonth(months[index-1])}><ChevronRight size={17}/></button>
+        </div>
+      </div>
+      <div className="calendar-grid" onKeyDown={event=>{
+        const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'))
+        const i = buttons.indexOf(event.target as HTMLButtonElement)
+        const offset = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[event.key]
+        if (i < 0 || !offset) return
+        event.preventDefault()
+        buttons[i+offset]?.focus()
+        buttons[i+offset]?.click()
+      }}>
+        {Array.from({length:7},(_,i)=><span key={i}>{weekday.format(new Date(2024,0,i+1))}</span>)}
+        {cells.map(({key,date,minutes,sessions},i)=>{
+          const future = key > todayKey
+          const label = dateLabel.format(date)
+          const details = minutes ? duration(minutes) + ' · ' + pluralize(sessions,sessionWords()) : T('Нет активности')
+          return <button type="button" key={key} disabled={future} aria-current={key===todayKey?'date':undefined}
+            tabIndex={key===current.key ? 0 : -1} aria-pressed={key===current.key} aria-label={future?label:label+', '+details}
+            title={future?label:label+' · '+details}
+            style={{gridColumnStart:i===0 && month ? mondayOffset+1 : undefined}}
+            onClick={()=>setSelected(key)}>
+            <span>{date.getDate()}{!month && (!i || date.getDate()===1) && <em> {shortMonth.format(date)}</em>}</span>
+            {minutes>0 && <><span className="calendar-duration">{duration(minutes)}</span>
+              <i style={{width:Math.max(4,minutes/max*100)+'%'}}/></>}
+          </button>
+        })}
+      </div>
+      <div className="calendar-detail" aria-live="polite">
+        <div><strong>{dateLabel.format(current.date)}</strong>
+          <span>{isActive(current) ? duration(current.minutes)+' · '+pluralize(current.sessions,sessionWords()) : T('Нет активности')}</span>
+        </div>
+        {builds.map(row=><div key={row.buildId}>
+          <span>{source.builds.find(b=>b.id===row.buildId)?.name ?? row.buildId}</span>
+          {builds.length>1 && <span>{duration(row.minutes)}</span>}
+        </div>)}
+      </div>
+    </section>
+  )
 }
+
 
 export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
   const toast = useUi((s) => s.toast)
   const loc = locale()
 
   const [fetched, setFetched] = useState<PlaytimeData | null>(data ?? null)
-  const [preview, setPreview] = useState<PlaytimeData>()
-  const [showPreview, setShowPreview] = useState(() => localStorage.getItem('stats.preview') !== 'off')
   const [loading, setLoading] = useState(!data)
   const [period, setPeriod] = useState<Period>(30)
   const [buildId, setBuildId] = useState('all')
   const [metric, setMetric] = useState<Metric>('minutes')
   const [mode, setMode] = useState<ChartMode>('bars')
   const [hover, setHover] = useState<number | null>(null)
-  const [calHover, setCalHover] = useState<string | null>(null)
 
   useEffect(() => {
     if (data) {
@@ -326,7 +246,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
       .then(reply => {
         if (!alive) return
         setFetched(reply)
-        setPreview(reply.preview)
       })
       .catch(() => { if (alive) toast({tone:'error',title:T('Не удалось загрузить статистику')}) })
       .finally(() => { if (alive) setLoading(false) })
@@ -340,7 +259,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     }
   }, [data, toast])
 
-  const source = data ?? (showPreview && preview ? preview : fetched) ?? EMPTY_DATA
+  const source = data ?? fetched ?? EMPTY_DATA
 
   const dateFmt = useMemo(
     () => new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short' }),
@@ -350,16 +269,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     () => new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' }),
     [loc]
   )
-  const monthFmt = useMemo(() => new Intl.DateTimeFormat(loc, { month: 'short' }), [loc])
-  const weekdayFmt = useMemo(() => new Intl.DateTimeFormat(loc, { weekday: 'short' }), [loc])
-
-  const weekdayNames = useMemo(() => {
-    const capitalize = (s: string): string => s.replace(/^./, (c) => c.toUpperCase())
-    return Array.from({ length: 7 }, (_, i) =>
-      capitalize(weekdayFmt.format(new Date(2024, 0, 1 + i)))
-    )
-  }, [weekdayFmt])
-
   const dayMap = useMemo(() => aggregate(source.days, buildId), [source.days, buildId])
   const series = useMemo(() => buildSeries(dayMap, period), [dayMap, period])
 
@@ -386,44 +295,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     return { values, max, ticks, tickLabel }
   }, [series, metric])
 
-  const calendar = useMemo(() => {
-    const today = todayNoon()
-    const start = new Date(today)
-    start.setDate(start.getDate() - 364)
-    const gridStart = new Date(start)
-    gridStart.setDate(gridStart.getDate() - ((gridStart.getDay() + 6) % 7))
-
-    const weeks: (CalCell | null)[][] = []
-    const monthLabels: { col: number; label: string }[] = []
-    const seenMonths = new Set<string>()
-    const cursor = new Date(gridStart)
-    let col = 0
-    while (cursor <= today) {
-      const week: (CalCell | null)[] = []
-      for (let row = 0; row < 7; row++) {
-        const inRange = cursor >= start && cursor <= today
-        const key = dayKey(cursor)
-        const agg = dayMap.get(key) ?? { minutes: 0, sessions: 0 }
-        week.push(inRange ? { day: key, date: new Date(cursor), ...agg } : null)
-        if (inRange) {
-          const monthId = `${cursor.getFullYear()}-${cursor.getMonth()}`
-          if (cursor.getDate() === 1 || (col === 0 && row === 0)) {
-            if (!seenMonths.has(monthId)) {
-              seenMonths.add(monthId)
-              monthLabels.push({ col, label: monthFmt.format(cursor) })
-            }
-          }
-        }
-        cursor.setDate(cursor.getDate() + 1)
-      }
-      weeks.push(week)
-      col += 1
-    }
-    const maxMinutes = Math.max(1, ...weeks.flat().map((c) => c?.minutes ?? 0))
-    const active365 = weeks.flat().filter((c): c is CalCell => c !== null && isActive(c)).length
-    return { weeks, monthLabels, maxMinutes, active365 }
-  }, [dayMap, monthFmt])
-
   const hoverInfo = useMemo<HoverInfo | null>(() => {
     if (hover === null || !series[hover]) return null
     const point = series[hover]
@@ -437,44 +308,6 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
       value: metric === 'minutes' ? formatDuration(value) : pluralize(value, sessionWords())
     }
   }, [hover, series, metric, chart.max, fullDateFmt])
-
-  const monthBuckets = useMemo(() => {
-    const year = new Date().getFullYear()
-    const months = Array.from({ length: 12 }, () => 0)
-    for (const [key, agg] of dayMap) {
-      const date = fromDayKey(key)
-      if (date && date.getFullYear() === year) months[date.getMonth()] += agg.minutes
-    }
-    const labels = Array.from({ length: 12 }, (_, m) => monthFmt.format(new Date(year, m, 1)))
-    return { year, months, labels }
-  }, [dayMap, monthFmt])
-
-  const downloadCard = (): void => {
-    const yearDays = new Map([...dayMap].filter(([key])=>key.startsWith(monthBuckets.year+'-')))
-    const minutes = new Map<string, number>()
-    for (const row of source.days) {
-      if (yearDays.has(row.day) && (buildId === 'all' || row.buildId === buildId)) {
-        minutes.set(row.buildId, (minutes.get(row.buildId) ?? 0) + row.minutes)
-      }
-    }
-    const favorite = [...minutes].sort((a,b)=>b[1]-a[1])[0]?.[0]
-    const url = drawYearCard({
-      year: monthBuckets.year,
-      totalMinutes: monthBuckets.months.reduce((sum,n)=>sum+n,0),
-      activeDays: yearDays.size,
-      sessions: [...yearDays.values()].reduce((s,c)=>s+c.sessions,0),
-      bestStreak: streaks(yearDays).best,
-      topBuild: source.builds.find(b=>b.id === favorite)?.name ?? null,
-      months: monthBuckets.months,
-      monthLabels: monthBuckets.labels
-    })
-    if (!url) return
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `aeterna-stats-${monthBuckets.year}.png`
-    link.click()
-    toast({ tone: 'success', title: T('Карточка сохранена') })
-  }
 
   const onChartMove = (event: MouseEvent<SVGSVGElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -503,18 +336,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
   return (
     <div className="h-full overflow-y-auto">
       <div className="st-page">
-        <PageHeader
-          title={preview && showPreview ? 'Статистика · демо' : T('Статистика')}
-          actions={<>
-            {preview && <Button size="sm" variant="soft" onClick={()=>{
-              localStorage.setItem('stats.preview',showPreview ? 'off' : 'on')
-              setBuildId('all')
-              setShowPreview(!showPreview)
-            }}>{showPreview ? 'Моя статистика' : 'Показать демо'}</Button>}
-            <Button variant="ghost" size="sm" icon={<Download className="size-4" />}
-              disabled={!hasData} onClick={downloadCard}>{T('Итоги года')}</Button>
-          </>}
-        />
+        <PageHeader title={T('Статистика')} />
 
         {loading ? (
           <div className="st-loading">
@@ -692,91 +514,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                 </div>
               </section>
 
-              <div className="st-lower">
-                <section className="panel st-section">
-                  <div className="st-section-head">
-                    <div className="st-section-title">
-                      {T('Календарь активности · 365 дней')}
-                    </div>
-                    <div className="st-section-sub">
-                      {pluralize(calendar.active365, dayWords())}
-                    </div>
-                  </div>
-
-                  <div className="st-cal">
-                    <div
-                      className="st-cal-months"
-                      style={{
-                        gridTemplateColumns: `repeat(${calendar.weeks.length}, minmax(8px,1fr))`
-                      }}
-                    >
-                      {calendar.monthLabels.map((m) => (
-                        <span
-                          key={`${m.col}-${m.label}`}
-                          className="st-cal-month"
-                          style={{ gridColumn: m.col + 1 }}
-                        >
-                          {m.label}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="st-cal-body">
-                      <div className="st-cal-weekdays">
-                        {weekdayNames.map((name, i) => (
-                          <span key={i}>{i % 2 === 0 ? name : ''}</span>
-                        ))}
-                      </div>
-
-                      <div className="st-cal-weeks">
-                        {calendar.weeks.map((week, wi) => (
-                          <div key={wi} className="st-cal-week">
-                            {week.map((cell, ri) =>
-                              cell ? (
-                                <div
-                                  key={cell.day}
-                                  className={`st-heat-cell st-heat-${heatLevel(cell.minutes, calendar.maxMinutes)}`}
-                                  title={T('{date}: {duration}', {
-                                    date: fullDateFmt.format(cell.date),
-                                    duration: formatDuration(cell.minutes)
-                                  })}
-                                  onMouseEnter={() => setCalHover(cell.day)}
-                                  onMouseLeave={() => setCalHover(null)}
-                                />
-                              ) : (
-                                <div key={`e-${wi}-${ri}`} className="st-empty-cell" />
-                              )
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="st-section-head" style={{ marginBottom: 0 }}>
-                      <div className="st-section-sub" style={{ minHeight: 16 }}>
-                        {calHover
-                          ? (() => {
-                            const cell = calendar.weeks.flat().find((c) => c?.day === calHover)
-                            return cell
-                              ? T('{date}: {duration}', {
-                                date: fullDateFmt.format(cell.date),
-                                duration: formatDuration(cell.minutes)
-                              })
-                              : ''
-                          })()
-                          : ''}
-                      </div>
-                      <div className="st-legend">
-                        <span>{T('Меньше')}</span>
-                        {[0, 1, 2, 3, 4].map((level) => (
-                          <span key={level} className={`st-heat-cell st-heat-${level}`} />
-                        ))}
-                        <span>{T('Больше')}</span>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-              </div>
+              <ActivityCalendar days={dayMap} source={source} buildId={buildId}/>
             </div>
           </>
         )}

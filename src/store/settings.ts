@@ -16,8 +16,6 @@ export interface Settings {
   theme: Theme
   accentColor: string
   customAccent: string
-  panelOpacity: number
-  panelBlur: number
   backgroundImage: string
   homeLayout: 'library' | 'play'
 
@@ -44,18 +42,19 @@ export interface Settings {
 const FALLBACK_GAME_DIR = 'C:\\Minecraft\\aeterna'
 export const FALLBACK_GAME_DIR_PATH = FALLBACK_GAME_DIR
 
+export const selectSnowEnabled = (s: Settings): boolean =>
+  s.snow && s.animations && s.theme !== 'light'
+
 export const DEFAULT_SETTINGS: Settings = {
   animations: true,
   sounds: true,
   volume: 0.45,
   splash: true,
-  snow: false,
+  snow: true,
   language: 'ru',
   theme: 'dark',
   accentColor: '#f094ac',
   customAccent: '#f472b6',
-  panelOpacity: 0.76,
-  panelBlur: 12,
   backgroundImage: '',
   homeLayout: 'library',
   onboarded: false,
@@ -80,10 +79,10 @@ interface SettingsStore extends Settings {
   reset: () => void
 }
 
-export const SETTINGS_VERSION = 9
+export const SETTINGS_VERSION = 10
 
 const migrate = (state: unknown, version: number): unknown => {
-  const data = state as Partial<Settings> & { accent?: unknown }
+  const data = state as Partial<Settings> & { accent?: unknown; panelOpacity?: number; panelBlur?: number }
 
   if (version < 2 && typeof data.ram === 'number' && data.ram < 512) {
     data.ram = data.ram * 1024
@@ -113,20 +112,15 @@ const migrate = (state: unknown, version: number): unknown => {
     if (typeof data.customAccent !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(data.customAccent)) {
       data.customAccent = '#f472b6'
     }
-    if (typeof data.panelOpacity !== 'number' || data.panelOpacity < 0.4 || data.panelOpacity > 1) {
-      data.panelOpacity = 1
-    }
-    if (typeof data.panelBlur !== 'number' || data.panelBlur < 0 || data.panelBlur > 40) {
-      data.panelBlur = 12
-    }
     if (typeof data.backgroundImage !== 'string') data.backgroundImage = ''
     if (data.homeLayout !== 'library' && data.homeLayout !== 'play') data.homeLayout = 'library'
   }
 
   if (version < 9 && data.theme === 'dark' && data.accentColor === '#ffffff' && data.panelOpacity === 1) {
     data.accentColor = '#f094ac'
-    data.panelOpacity = 0.76
   }
+  delete data.panelOpacity
+  delete data.panelBlur
   return data
 }
 

@@ -108,12 +108,6 @@ export function App(): JSX.Element {
   useEffect(() => installGlobalMotion(), [])
 
   useEffect(() => {
-    void appApi.info().then(info => {
-      if (info.previewStats) go('stats')
-    }).catch(() => {})
-  }, [go])
-
-  useEffect(() => {
     let active = true
     if (!crashReportOnce) crashReportOnce = appApi.consumeCrashReport()
     void crashReportOnce.then((report) => {

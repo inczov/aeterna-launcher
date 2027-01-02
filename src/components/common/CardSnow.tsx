@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createPortal } from 'react-dom'
-import { useSettings } from '@/store/settings'
+import { selectSnowEnabled, useSettings } from '@/store/settings'
 import { useCardSnow, type Drift } from '@/store/cardSnow'
 import { createFrameGate } from '@/lib/frameRate'
 
@@ -68,8 +68,7 @@ const NO_DRIFTS: Drift[] = []
 let nextDriftId = 1
 
 export function CardSnow({ id }: { id: string }): JSX.Element | null {
-  const snow = useSettings((s) => s.snow)
-  const animations = useSettings((s) => s.animations)
+  const snow = useSettings(selectSnowEnabled)
 
   const drifts = useCardSnow((s) => s.drifts[id] ?? NO_DRIFTS)
   const [balls, setBalls] = useState<Ball[]>([])
@@ -99,7 +98,7 @@ export function CardSnow({ id }: { id: string }): JSX.Element | null {
   }, [drifts])
 
   useEffect(() => {
-    if (!snow || !animations) return undefined
+    if (!snow) return undefined
     target.current = 1 + Math.floor(Math.random() * 4)
     let alive = true
     let timer: ReturnType<typeof setTimeout>
@@ -138,10 +137,10 @@ export function CardSnow({ id }: { id: string }): JSX.Element | null {
       alive = false
       clearTimeout(timer)
     }
-  }, [snow, animations, id])
+  }, [snow, id])
 
   useEffect(() => {
-    if (!snow || !animations) return undefined
+    if (!snow) return undefined
     let raf = 0
     let last = performance.now()
     const frame = createFrameGate()
@@ -209,9 +208,9 @@ export function CardSnow({ id }: { id: string }): JSX.Element | null {
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [snow, animations])
+  }, [snow])
 
-  if (!snow || !animations) return null
+  if (!snow) return null
 
 
   const burst = (cx: number, cy: number, vx: number, vy: number, width: number): void => {

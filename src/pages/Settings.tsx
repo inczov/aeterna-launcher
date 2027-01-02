@@ -172,10 +172,11 @@ export function Settings(): JSX.Element {
             <div className="divider" />
             <Row
               title={t('settings.snow')}
-              description={t('settings.snowDesc')}
+              description={t(s.theme === 'light' ? 'settings.snowLight' : 'settings.snowDesc')}
             >
               <Toggle
-                checked={s.snow}
+                checked={s.theme !== 'light' && s.snow}
+                disabled={s.theme === 'light'}
                 onChange={(v) => setSetting('snow', v)}
                 label={t('settings.snow')}
               />

@@ -15,13 +15,13 @@ Aeterna Launcher - независимый русскоязычный лаунч�
 
 ## Скачать
 
-**Текущая версия:** v0.1.10
+**Текущая версия:** v0.1.11
 
 **Размер установщика:** около 78 МБ
 
 **Java:** устанавливается автоматически.
 
-[Скачать установщик для Windows x64](https://github.com/inczov/aeterna-launcher/releases/download/v0.1.10/Aeterna-Setup-0.1.10.exe)
+[Скачать установщик для Windows x64](https://github.com/inczov/aeterna-launcher/releases/download/v0.1.11/Aeterna-Setup-0.1.11.exe)
 
 ## Частые вопросы
 

@@ -1,5 +1,4 @@
 import { app } from 'electron'
-import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { summarize, type Session } from '../../shared/playtime'
@@ -48,20 +47,7 @@ export function startSession(id:string, name:string): () => void {
   }
 }
 
-// A private preview is never appended to the user's recorded sessions.
-export async function playtime() {
-  let preview
-  try {
-    const raw = await readFile(join(app.getPath('userData'), 'playtime-preview.json'), 'utf8')
-    const rows: Session[] = JSON.parse(raw)
-    if (Array.isArray(rows) && rows.length <= 3000 && rows.every(row =>
-      typeof row.name === 'string' && typeof row.id === 'string' &&
-      Number.isSafeInteger(row.start) && Number.isSafeInteger(row.end) &&
-      row.end > row.start && row.end - row.start <= 86400000
-    )) preview = summarize(rows)
-  } catch {
-    // Optional fixture, absent in a normal installation.
-  }
+export function playtime() {
   if (current) current.end = Date.now()
-  return { ...summarize(sessions()), preview }
+  return summarize(sessions())
 }

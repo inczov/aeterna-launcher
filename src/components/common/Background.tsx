@@ -1,4 +1,4 @@
-import { useSettings } from '@/store/settings'
+import { selectSnowEnabled, useSettings } from '@/store/settings'
 
 interface Flake {
 
@@ -55,13 +55,12 @@ const FLAKES: Flake[] = (() => {
 })()
 
 export function Background(): JSX.Element {
-  const snow = useSettings((s) => s.snow)
-  const theme = useSettings((s) => s.theme)
+  const snow = useSettings(selectSnowEnabled)
 
   return (
     <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden theme-scene">
 
-      {snow && theme === 'dark' &&
+      {snow &&
         FLAKES.map((f, i) => (
           <span
             key={i}
