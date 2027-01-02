@@ -3,6 +3,7 @@ import type { ProfileMetadata } from '../electron/preload/index'
 export type PageId =
   | 'home'
   | 'builds'
+  | 'stats'
   | 'build'
   | 'mods'
   | 'accounts'

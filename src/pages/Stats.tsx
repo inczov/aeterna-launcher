@@ -14,7 +14,7 @@ import {
   Timer,
   Trophy
 } from 'lucide-react'
-import { PageHeader, EmptyState } from '@/components/common/PageHeader'
+import { PageHeader } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { gameApi } from '@/lib/api'
 import { T, locale } from '@/lib/t'
@@ -22,21 +22,7 @@ import { pluralize } from '@/lib/format'
 import { useUi } from '@/store/ui'
 import '@/styles/stats.css'
 
-export type PlaytimeRecord = {
-  day: string
-  minutes: number
-  buildId?: string
-  sessions?: number
-}
-
-export type PlaytimeData = {
-  totalMinutes: number
-  days: PlaytimeRecord[]
-  weekdayHours: number[][]
-  streak: number
-  bestStreak: number
-  builds: { id: string; name: string; minutes: number }[]
-}
+import type { PlaytimeData, PlaytimeRecord } from '@shared/playtime'
 
 type Period = 7 | 30 | 90 | 365 | 0
 type Metric = 'minutes' | 'sessions'
@@ -50,8 +36,6 @@ const EMPTY_DATA: PlaytimeData = {
   totalMinutes: 0,
   days: [],
   weekdayHours: [],
-  streak: 0,
-  bestStreak: 0,
   builds: []
 }
 
@@ -90,7 +74,7 @@ function formatDuration(minutes: number): string {
   const m = total % 60
   if (h === 0) return T('{m} мин', { m })
   if (m === 0) return T('{h} ч', { h })
-  return T('{h} ч {m} мин', { h, m })
+  return T('{h}ч {m}м', { h, m })
 }
 
 function formatCompact(minutes: number): string {
@@ -374,23 +358,19 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     }
     let alive = true
     setLoading(true)
-    const request = (
-      gameApi as typeof gameApi & { playtime: () => Promise<PlaytimeData> }
-    ).playtime()
-    void request
-      .then((reply) => {
-        if (alive) setFetched(reply ?? EMPTY_DATA)
-      })
-      .catch(() => {
-        if (alive) setFetched(EMPTY_DATA)
-      })
-      .finally(() => {
-        if (alive) setLoading(false)
-      })
+    const refresh = () => void gameApi.playtime()
+      .then(reply => { if (alive) setFetched(reply) })
+      .catch(() => { if (alive) toast({tone:'error',title:T('Не удалось загрузить статистику')}) })
+      .finally(() => { if (alive) setLoading(false) })
+    refresh()
+    const off = gameApi.onExit(refresh)
+    const timer = window.setInterval(refresh, 30000)
     return () => {
       alive = false
+      off()
+      clearInterval(timer)
     }
-  }, [data])
+  }, [data, toast])
 
   const source = data ?? fetched ?? EMPTY_DATA
 
@@ -426,14 +406,9 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
         : [...dayMap.values()].reduce((s, a) => s + a.minutes, 0)
     const spanDays = period > 0 ? period : Math.max(1, series.length)
     const avgMinutes = activeDays > 0 ? periodMinutes / activeDays : 0
-    const builds = source.builds.filter((b) => b.minutes > 0)
+    const builds = source.builds.filter((b) => b.minutes > 0 && (buildId === 'all' || b.id === buildId))
     const topBuild = [...builds].sort((a, b) => b.minutes - a.minutes)[0] ?? null
-    const currentStreak = buildId === 'all' && Number.isFinite(source.streak)
-      ? source.streak
-      : streakInfo.current
-    const bestStreak = buildId === 'all' && Number.isFinite(source.bestStreak)
-      ? Math.max(source.bestStreak, streakInfo.best)
-      : streakInfo.best
+    const { current: currentStreak, best: bestStreak } = streakInfo
     return {
       periodMinutes,
       periodSessions,
@@ -498,8 +473,9 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
   }, [dayMap, monthFmt])
 
   const weekdayHours = useMemo(() => {
+    const hours = source.builds.find(b => b.id === buildId)?.hours ?? source.weekdayHours
     const matrix: number[][] = Array.from({ length: 7 }, (_, d) =>
-      Array.from({ length: 24 }, (_, h) => Math.max(0, Number(source.weekdayHours[d]?.[h]) || 0))
+      Array.from({ length: 24 }, (_, h) => Math.max(0, Number(hours[d]?.[h]) || 0))
     )
     const weekdayTotals = matrix.map((row) => row.reduce((s, v) => s + v, 0))
     const hourTotals = Array.from({ length: 24 }, (_, h) =>
@@ -526,7 +502,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
       peakHour,
       peakValue
     }
-  }, [source.weekdayHours])
+  }, [source, buildId])
 
   const hoverInfo = useMemo<HoverInfo | null>(() => {
     if (hover === null || !series[hover]) return null
@@ -554,16 +530,13 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
   }, [dayMap, monthFmt])
 
   const downloadCard = (): void => {
+    const yearDays = new Map([...dayMap].filter(([key])=>key.startsWith(monthBuckets.year+'-')))
     const url = drawYearCard({
       year: monthBuckets.year,
-      totalMinutes: summary.totalMinutes,
-      activeDays: calendar.active365,
-      sessions: Math.round(
-        [...calendar.weeks.flat()]
-          .filter((c): c is CalCell => c !== null)
-          .reduce((s, c) => s + c.sessions, 0)
-      ),
-      bestStreak: summary.bestStreak,
+      totalMinutes: monthBuckets.months.reduce((sum,n)=>sum+n,0),
+      activeDays: yearDays.size,
+      sessions: [...yearDays.values()].reduce((s,c)=>s+c.sessions,0),
+      bestStreak: streaks(yearDays).best,
       topBuild: summary.topBuild?.name ?? null,
       months: monthBuckets.months,
       monthLabels: monthBuckets.labels,
@@ -599,7 +572,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
     ? `${linePath} L ${(PAD.left + (series.length - 0.5) * step).toFixed(2)} ${PAD.top + PLOT_H} L ${(PAD.left + 0.5 * step).toFixed(2)} ${PAD.top + PLOT_H} Z`
     : ''
 
-  const hasData = !loading && (source.totalMinutes > 0 || source.days.length > 0)
+  const hasData = source.totalMinutes > 0 || source.days.length > 0
 
   return (
     <div className="h-full overflow-y-auto">
@@ -625,14 +598,9 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
             <Activity className="size-4 animate-pulse" />
             {T('Загружаем статистику…')}
           </div>
-        ) : !hasData ? (
-          <EmptyState
-            icon={<BarChart3 className="size-6" />}
-            title={T('Статистика пока пуста')}
-            description={T('Запусти игру хоть раз — здесь появятся часы, сессии, календарь и итоги года.')}
-          />
         ) : (
           <>
+          {!hasData && <p className="mb-4 text-sm text-[var(--text-dim)]">Здесь появится время в игре после первого запуска Minecraft с этой версией лаунчера.</p>}
             <div className="st-toolbar">
               <div className="st-periods" role="group" aria-label={T('Период')}>
                 {PERIODS.map((p) => (
@@ -778,6 +746,10 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                     aria-label={T('Активность по дням')}
                   >
                     <defs>
+                      <linearGradient id="st-column" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="color-mix(in srgb,var(--accent),white 50%)" />
+                        <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.74" />
+                      </linearGradient>
                       <linearGradient id="st-area" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.32" />
                         <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
@@ -841,7 +813,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                       )}
 
                     {series.map((point, i) =>
-                      i % labelStride === 0 || i === series.length - 1
+                      (i % labelStride === 0 && series.length - 1 - i >= labelStride) || i === series.length - 1
                         ? (
                           <text
                             key={`l-${point.day}`}
@@ -888,7 +860,7 @@ export function Stats({ data }: { data?: PlaytimeData }): JSX.Element {
                     <div
                       className="st-cal-months"
                       style={{
-                        gridTemplateColumns: `repeat(${calendar.weeks.length}, 13px)`
+                        gridTemplateColumns: `repeat(${calendar.weeks.length}, minmax(8px,1fr))`
                       }}
                     >
                       {calendar.monthLabels.map((m) => (

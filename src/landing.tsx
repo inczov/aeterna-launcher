@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useState, useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles/global.css'
@@ -11,6 +11,18 @@ import {useSettings} from './store/settings'
 import {version} from '../package.json'
 import logo from '../build/icon.png'
 
+import {Stats} from './pages/Stats'
+import {summarize} from '@shared/playtime'
+
+const demo = summarize(Array.from({length:365},(_,i)=>{
+  const d = new Date()
+  d.setDate(d.getDate()-i)
+  d.setHours(12+i%9,0,0,0)
+  return {id:String(i%3),name:['Sky Islands','Wild Woods','Magic World'][i%3],
+    start:+d,end:+d+((i*71+83)%197+9)*60000}
+}).filter((_,i)=>i%5!==1 && i%4!==2))
+
+const embedded = window.parent !== window
 const faq = [
   ['Нужна ли подписка?', 'Нет, подписка больше не нужна. Скачай установщик и пользуйся.'],
   ['Поддерживаются ли пиратские серверы?', 'Да. Скины и плащи работают и на лицензии, и на пиратке, а игроки обоих типов видят их друг у друга. Это работает даже на пиратских серверах и по локальной сети.'],
@@ -25,14 +37,27 @@ useSettings.setState({accentColor:'#cf718d',panelOpacity:0.76})
 const download='https://github.com/inczov/aeterna-launcher/releases/download/v'+version+'/Aeterna-Setup-'+version+'.exe'
 function Landing(){
   useTheme()
+  useEffect(()=>{
+    if (!embedded) return
+    const wrap = document.querySelector('.wrap')!
+    const resize = new ResizeObserver(()=>{
+      parent.postMessage({height:Math.ceil(wrap.getBoundingClientRect().height)},location.origin)
+    })
+    resize.observe(wrap)
+    return ()=>resize.disconnect()
+  },[])
   const layout=useSettings(s=>s.homeLayout)
   const [icon,setIcon]=useState({bg:'bg-indigo',symbol:'worm-magic',url:null as string|null})
-  return <main className="landing"><div className="wrap">
-    <header><img src={logo} alt="" width="34"/> Aeterna <a href="#faq">Вопросы</a><a href={download}>Скачать ↓</a></header>
+  return <main className={embedded?"landing embedded":"landing"}><div className="wrap">
+    {!embedded && <header><img src={logo} alt="" width="34"/> Aeterna <a href="#faq">Вопросы</a><a href={download}>Скачать ↓</a></header>}
+    <div className="statistics" id="statistics">
+      <small>Демо · пример игровых сессий</small>
+      <Stats data={demo}/>
+    </div>
     <section>
       <div><small>Переезд</small><h1>Твои сборки<br/>уже здесь</h1>
         <p>Лаунчер сам найдёт сборки. Выбери, где хранить миры и моды.</p>
-        <a className="download" href={download}>Скачать для Windows x64 ↓</a>
+        <a className="download" target="_top" href={download}>Скачать для Windows x64 ↓</a>
       </div>
       <article><h3>Импорт сборок</h3><p>Демо в браузере. Поиск на диске и перенос доступны в приложении.</p><Migration/></article>
     </section>
@@ -49,9 +74,9 @@ function Landing(){
       </div>
       <article className="themes"><ThemeSettings/></article>
     </section>
-    <section id="faq"><div><small>Вопросы</small><h2>Коротко о<br/>главном</h2><p>FAQ Eternal Launcher. Aeterna для Windows скачивается без входа.</p></div>
+    {!embedded && <section id="faq"><div><small>Вопросы</small><h2>Коротко о<br/>главном</h2><p>FAQ Eternal Launcher. Aeterna для Windows скачивается без входа.</p></div>
       <div>{faq.map(([q,a],i)=><details key={q}><summary>{q}</summary><p>{a}{i===7&&<a href="https://t.me/eternal_minecraft_bot">@eternal_minecraft_bot</a>}</p></details>)}</div>
-    </section>
+    </section>}
   </div></main>
 }
 createRoot(document.getElementById('root')!).render(<Landing/>)

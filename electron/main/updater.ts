@@ -1,8 +1,7 @@
-import { app, shell } from 'electron'
+import { app } from 'electron'
 import { spawn } from 'node:child_process'
-import { dirname, join } from 'node:path'
-import { writeFile } from 'node:fs/promises'
-import { downloadFile, isValid } from './util/http'
+import { join } from 'node:path'
+import { fetchInstaller, verified, type InstallerInfo } from './installer'
 import { T } from './util/t'
 import type { UpdateEvent, UpdatePayload, UpdateState } from '../../shared/update'
 
@@ -14,7 +13,7 @@ type GitHubRelease = {
   body: string | null
   published_at: string | null
   html_url: string
-  assets: { name: string; browser_download_url: string; size: number }[]
+  assets: { name: string; browser_download_url: string; size: number; digest?: string }[]
 }
 
 const RELEASE_URL = 'https://api.github.com/repos/inczov/aeterna-launcher/releases/latest'
@@ -29,40 +28,13 @@ let state: UpdateState = {
   latest: null,
   error: null
 }
-type InstallerInfo = { url: string; size?: number; sha512?: string }
-
-const installerInfo = new Map<string, InstallerInfo>()
+let installer: InstallerInfo | null = null
 let downloadedPath: string | null = null
-let downloadedInfo: InstallerInfo | null = null
 
-async function resolveInstaller(release: GitHubRelease): Promise<InstallerInfo | null> {
+function resolveInstaller(release: GitHubRelease): InstallerInfo | null {
   const version = release.tag_name.replace(/^v/, '')
-  const cached = installerInfo.get(version)
-  if (cached) return cached
-  const installer = release.assets.find((asset) => /^Aeterna-Setup-.*\.exe$/i.test(asset.name))
-    ?? release.assets.find((asset) => /\.exe$/i.test(asset.name))
-  if (!installer) return null
-  let sha512: string | undefined
-  let size = installer.size
-  const yml = release.assets.find((asset) => asset.name.toLowerCase() === 'latest.yml')
-  if (yml) {
-    try {
-      const response = await fetch(yml.browser_download_url, {
-        headers: { 'User-Agent': 'Aeterna-Launcher' },
-        signal: AbortSignal.timeout(20000)
-      })
-      if (response.ok) {
-        const text = await response.text()
-        sha512 = /\bsha512:\s*([A-Za-z0-9+/=]+)/.exec(text)?.[1]
-        const ymlSize = /^\s*size:\s*(\d+)/m.exec(text)?.[1]
-        if (ymlSize) size = Number(ymlSize)
-      }
-    } catch {
-    }
-  }
-  const info: InstallerInfo = { url: installer.browser_download_url, size, sha512 }
-  installerInfo.set(version, info)
-  return info
+  const asset = release.assets.find(a => a.name === `Aeterna-Setup-${version}.exe`)
+  return asset ? { url: asset.browser_download_url, size: asset.size, digest: asset.digest ?? '' } : null
 }
 
 function emit(event: UpdateEvent): void {
@@ -90,7 +62,7 @@ function newerThan(remote: string, local: string): boolean {
 }
 
 export async function checkForUpdates(): Promise<void> {
-  if (state.checking || state.downloading) return
+  if (state.checking || state.downloading || state.installing) return
   state = { ...state, checking: true, error: null }
   emit({ type: 'checking' })
   try {
@@ -100,25 +72,21 @@ export async function checkForUpdates(): Promise<void> {
     })
     if (!response.ok) throw new Error(`GitHub: HTTP ${response.status}`)
     const release = await response.json() as GitHubRelease
-    const installer = await resolveInstaller(release)
+    const candidate = resolveInstaller(release)
     const info: UpdatePayload = {
       version: release.tag_name.replace(/^v/, ''),
       releaseName: release.name || release.tag_name,
       releaseDate: release.published_at || '',
       notes: release.body || '',
       releaseUrl: release.html_url,
-      installerUrl: installer?.url,
-      installerSize: installer?.size
+      installerUrl: candidate?.url,
+      installerSize: candidate?.size
     }
     const available = newerThan(info.version, app.getVersion())
-    const cached = downloadedPath
-      ? await isValid(downloadedPath, undefined, installer?.size, installer?.sha512)
-      : false
-    const sameDownload = state.info?.version === info.version && cached
-    if (!sameDownload) {
-      downloadedPath = null
-      downloadedInfo = null
-    }
+    const sameDownload = !!(available && candidate && downloadedPath && state.info?.version === info.version &&
+      await verified(downloadedPath, candidate))
+    installer = candidate
+    if (!sameDownload) downloadedPath = null
     state = {
       ...state, checking: false, latest: info, info: available ? info : null,
       downloaded: available && sameDownload, percent: available && sameDownload ? 100 : 0
@@ -134,7 +102,7 @@ export async function checkForUpdates(): Promise<void> {
 }
 
 export async function downloadUpdate(): Promise<void> {
-  if (state.downloading || state.downloaded) return
+  if (state.checking || state.downloading || state.installing || state.downloaded) return
   const info = state.info
   try {
     if (!app.isPackaged || process.platform !== 'win32') {
@@ -145,23 +113,15 @@ export async function downloadUpdate(): Promise<void> {
     }
     state = { ...state, downloading: true, percent: 0, error: null }
     const path = join(app.getPath('temp'), 'Aeterna-Updates', `Aeterna-Setup-${info.version}.exe`)
-    let received = 0
-    const expected = installerInfo.get(info.version)
-    await downloadFile({
-      url: info.installerUrl,
-      dest: path,
-      sha512: expected?.sha512,
-      expectedSize: info.installerSize,
-      onBytes: (bytes) => {
-        received += bytes
-        const total = info.installerSize || 0
-        const percent = total ? Math.min(99, Math.round(received / total * 100)) : 0
-        state = { ...state, percent }
-        emit({ type: 'progress', percent, transferred: received, total })
-      }
+    if (!installer || installer.url !== info.installerUrl) throw Error('Проверьте обновления ещё раз')
+    const total = installer.size
+    await fetchInstaller(path, installer, transferred => {
+      const percent = Math.min(99, Math.floor(transferred / total * 100))
+      if (percent === state.percent && transferred) return
+      state = { ...state, percent }
+      emit({ type: 'progress', percent, transferred, total })
     })
     downloadedPath = path
-    downloadedInfo = expected ?? null
     state = { ...state, downloading: false, downloaded: true, percent: 100 }
     emit({ type: 'downloaded', info })
   } catch (error) {
@@ -173,53 +133,27 @@ export async function downloadUpdate(): Promise<void> {
 
 export async function installUpdate(): Promise<void> {
   const installerPath = downloadedPath
-  if (!state.downloaded || !installerPath) return
-  if (process.platform !== 'win32' || !app.isPackaged) {
-    try {
-      const error = await shell.openPath(installerPath)
-      if (error) throw new Error(error)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      state = { ...state, error: message }
-      emit({ type: 'error', message })
-    }
-    return
-  }
-  if (!(await isValid(installerPath, undefined, downloadedInfo?.size, downloadedInfo?.sha512))) {
-    downloadedPath = null
-    downloadedInfo = null
-    const message = T('Файл установщика повреждён. Скачайте обновление заново.')
-    state = { ...state, downloaded: false, installing: false, percent: 0, error: message }
-    emit({ type: 'error', message })
-    return
-  }
+  if (!state.downloaded || !installerPath || !installer || state.installing || state.checking) return
+  if (process.platform !== 'win32' || !app.isPackaged) return
+  state = { ...state, installing: true }
   try {
-    const exePath = app.getPath('exe')
-    const exeDir = dirname(exePath)
-    const scriptPath = join(app.getPath('temp'), 'Aeterna-Update.cmd')
-    const pidToken = String(process.pid)
-    const batch = [
-      '@echo off',
-      ':wait',
-      `tasklist /FI "PID eq ${pidToken}" /NH | findstr /I /C:"${pidToken}"`,
-      'if errorlevel 1 goto install',
-      'ping -n 1 127.0.0.1 >nul',
-      'goto wait',
-      ':install',
-      `"${installerPath}" /S /D="${exeDir}"`,
-      `start "" "${exePath}"`
-    ].join('\r\n')
-    await writeFile(scriptPath, batch, 'utf8')
-    const child = spawn('cmd.exe', ['/d', '/c', scriptPath], {
+    // Recheck the file immediately before execution, repairing a damaged cache.
+    await fetchInstaller(installerPath, installer, () => {})
+    const child = spawn(installerPath, ['/S', '--updated', '--force-run'], {
       detached: true,
       windowsHide: true,
       stdio: 'ignore'
     })
+    await new Promise<void>((resolve, reject) => {
+      child.once('error', reject)
+      child.once('spawn', resolve)
+    })
     child.unref()
     app.exit(0)
   } catch (error) {
+    downloadedPath = null
     const message = error instanceof Error ? error.message : String(error)
-    state = { ...state, error: message }
+    state = { ...state, downloaded: false, installing: false, percent: 0, error: message }
     emit({ type: 'error', message })
   }
 }

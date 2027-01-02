@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+  BarChart3,
   Bot,
   BookOpen,
   ChevronLeft,
@@ -46,6 +47,7 @@ export function Sidebar(): JSX.Element {
     { id: 'builds', label: t('nav.builds'), icon: Package },
     { id: 'mods', label: t('nav.mods'), icon: Plug },
     { id: 'accounts', label: t('nav.accounts'), icon: UserRound },
+    { id: 'stats', label: lang === 'ru' ? 'Статистика' : 'Statistics', icon: BarChart3 },
     { id: 'knowledge', label: t('nav.knowledge'), icon: BookOpen },
     { id: 'ai', label: t('nav.ai'), icon: Bot },
     {
@@ -105,7 +107,7 @@ export function Sidebar(): JSX.Element {
         )}
       </div>
 
-      <nav className="flex flex-col gap-1 px-4">
+      <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto px-4">
         {nav.map((item, index) => (
           <NavButton
             key={item.id}

@@ -45,7 +45,7 @@ export const useUpdates = create<UpdatesStore>()((set) => ({
           set({ checking: false, downloading: false, downloaded: false, installing: false, percent: 0, info: null, checked: true, autoInstall: false })
           break
         case 'available':
-          set({ checking: false, info: event.info, error: null, checked: true, autoInstall: false, installing: false })
+          set({ checking: false, downloaded: false, info: event.info, error: null, checked: true, autoInstall: false, installing: false })
           break
         case 'progress':
           set({ downloading: true, percent: event.percent })
@@ -58,10 +58,10 @@ export const useUpdates = create<UpdatesStore>()((set) => ({
           }
           break
         case 'error':
-          set({ checking: false, downloading: false, installing: false, error: event.message, checked: true, autoInstall: false })
+          set({ checking: false, downloading: false, downloaded: false, installing: false, error: event.message, checked: true, autoInstall: false })
           break
         case 'unsupported':
-          set({ checking: false, downloading: false, installing: false, error: event.message, checked: true, autoInstall: false })
+          set({ checking: false, downloading: false, downloaded: false, installing: false, error: event.message, checked: true, autoInstall: false })
           break
       }
     })

@@ -15,6 +15,7 @@ import { FileDropOverlay } from '@/components/features/FileDropOverlay'
 import { UpdateBanner } from '@/components/features/UpdateBanner'
 import { Home } from '@/pages/Home'
 
+const Stats = lazy(() => import('@/pages/Stats').then(m => ({ default: m.Stats })))
 const Builds = lazy(() => import('@/pages/Builds').then((m) => ({ default: m.Builds })))
 const BuildPage = lazy(() => import('@/pages/BuildPage').then((m) => ({ default: m.BuildPage })))
 const Mods = lazy(() => import('@/pages/Mods').then((m) => ({ default: m.Mods })))
@@ -44,6 +45,7 @@ import { T } from '@/lib/t'
 const PAGES: Record<PageId, ComponentType> = {
   home: Home,
   builds: Builds,
+  stats: Stats,
   build: BuildPage,
   mods: Mods,
   accounts: Accounts,
@@ -57,6 +59,7 @@ const PAGES: Record<PageId, ComponentType> = {
 const PAGE_NAMES: Record<PageId, string> = {
   home: T('Главная'),
   builds: T('Сборки'),
+  stats: T('Статистика'),
   build: T('Страница сборки'),
   mods: T('Установка модов'),
   accounts: T('Аккаунты'),
@@ -206,6 +209,7 @@ export function App(): JSX.Element {
         '5': 'knowledge',
         '6': 'updates',
         '7': 'ai',
+        '8': 'stats',
         ',': 'settings'
       }
       const target = map[e.key]

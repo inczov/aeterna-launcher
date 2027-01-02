@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type Language = 'ru' | 'en'
-export type Theme = 'dark' | 'light' | 'minimal' | 'amoled' | 'blue'
+export type Theme = 'dark' | 'light' | 'minimal' | 'amoled' | 'blue' | 'aurora' | 'violet' | 'sunset'
 
 export interface Settings {
   animations: boolean
@@ -52,9 +52,9 @@ export const DEFAULT_SETTINGS: Settings = {
   snow: true,
   language: 'ru',
   theme: 'dark',
-  accentColor: '#ffffff',
+  accentColor: '#f094ac',
   customAccent: '#f472b6',
-  panelOpacity: 1,
+  panelOpacity: 0.76,
   panelBlur: 12,
   backgroundImage: '',
   homeLayout: 'library',
@@ -80,7 +80,7 @@ interface SettingsStore extends Settings {
   reset: () => void
 }
 
-export const SETTINGS_VERSION = 8
+export const SETTINGS_VERSION = 9
 
 const migrate = (state: unknown, version: number): unknown => {
   const data = state as Partial<Settings> & { accent?: unknown }
@@ -102,7 +102,7 @@ const migrate = (state: unknown, version: number): unknown => {
   if (version < 6) {
     data.onboarded = true
   }
-  if (!['dark', 'light', 'minimal', 'amoled', 'blue'].includes(data.theme ?? '')) data.theme = 'dark'
+  if (!['dark', 'light', 'minimal', 'amoled', 'blue', 'aurora', 'violet', 'sunset'].includes(data.theme ?? '')) data.theme = 'dark'
   if (version < 7 && data.language !== 'en' && data.language !== 'ru') {
     data.language = 'ru'
   }
@@ -123,6 +123,10 @@ const migrate = (state: unknown, version: number): unknown => {
     if (data.homeLayout !== 'library' && data.homeLayout !== 'play') data.homeLayout = 'library'
   }
 
+  if (version < 9 && data.theme === 'dark' && data.accentColor === '#ffffff' && data.panelOpacity === 1) {
+    data.accentColor = '#f094ac'
+    data.panelOpacity = 0.76
+  }
   return data
 }
 

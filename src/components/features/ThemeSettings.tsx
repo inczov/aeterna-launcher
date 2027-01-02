@@ -1,17 +1,45 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Row, Segmented } from '@/components/ui/Controls'
 import { useSettings, type Theme } from '@/store/settings'
 import { T } from '@/lib/t'
 
-const THEMES: { id: Theme; label: string; preview: string }[] = [
-  { id: 'dark', label: 'Eternal', preview: 'linear-gradient(135deg,#1a1a1e,#070707)' },
-  { id: 'minimal', label: T('Минимализм'), preview: 'linear-gradient(135deg,#26262c,#101014)' },
-  { id: 'light', label: T('Светлая'), preview: 'linear-gradient(135deg,#ffffff,#e5e5e5)' },
-  { id: 'amoled', label: 'AMOLED', preview: 'linear-gradient(135deg,#0a0a0a,#000000)' },
-  { id: 'blue', label: T('Тёмно-синяя'), preview: 'linear-gradient(135deg,#1c3260,#070d1c)' }
-]
+import { paintAccent, palettes } from '@/useTheme'
+
+function CustomColor({accent}:{accent:string}) {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(()=>{
+    const el = input.current!
+    el.value = accent
+    let frame = 0
+    let timer = 0
+    const preview = () => {
+      if (!frame) frame = requestAnimationFrame(()=>{ frame = 0; paintAccent(el.value) })
+    }
+    const commit = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(()=>{
+        useSettings.setState({customAccent:el.value, accentColor:el.value})
+      },100)
+    }
+    el.addEventListener('input',preview)
+    el.addEventListener('change',commit)
+    return ()=>{
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+      if (el.value !== accent && useSettings.getState().accentColor === accent) {
+        useSettings.setState({customAccent:el.value,accentColor:el.value})
+      }
+      el.removeEventListener('input',preview)
+      el.removeEventListener('change',commit)
+    }
+  },[accent])
+  return <label className="theme-custom">
+    <input aria-label="Свой цвет" type="color" ref={input} defaultValue={accent}/>
+    {T('Свой цвет')}
+  </label>
+}
 
 const ACCENTS = ['#cc6985', '#60a5fa', '#34d399', '#a78bfa', '#fb923c', '#2dd4bf']
 
@@ -38,22 +66,18 @@ export function ThemeSettings(): JSX.Element {
 
   return (
     <div className="space-y-5">
-      <Row title={T('Тема')} description={T('Выбери оформление лаунчера')}>
-        <div className="grid w-full max-w-[520px] grid-cols-5 gap-2">
-          {THEMES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => s.set('theme', item.id)}
-              className="flex flex-col items-center gap-1.5 rounded-[12px] p-1.5 text-center transition hover:bg-white/6"
-              style={{ outline: s.theme === item.id ? '2px solid var(--accent)' : '1px solid var(--stroke)' }}
-            >
-              <span className="h-10 w-full rounded-[8px]" style={{ background: item.preview }} />
-              <span className="truncate text-[10px] text-[var(--text-dim)]">{item.label}</span>
-            </button>
-          ))}
-        </div>
-      </Row>
+      <div className="theme-gallery">
+        {(Object.keys(palettes) as Theme[]).map(id=>{
+          const [name,base,accent,glow] = palettes[id]
+          return <button type="button" key={id} aria-pressed={s.theme===id}
+            onClick={()=>useSettings.setState({theme:id,accentColor:accent,panelOpacity:id==='amoled'?1:.76})}>
+            <span className="theme-window" style={{background:'radial-gradient(ellipse at 86% 20%,'+glow+',transparent 78%),'+base,color:accent}}>
+              <i/><i/><i/><i/>
+            </span>
+            <span>{name}</span>
+          </button>
+        })}
+      </div>
 
       <Row title={T('Акцентный цвет')} description={T('Цвет кнопок, выделения и графиков')}>
         <div className="flex flex-wrap items-center gap-2">
@@ -71,21 +95,8 @@ export function ThemeSettings(): JSX.Element {
               }}
             />
           ))}
-          <label
-            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-[var(--stroke-strong)] px-2.5 py-1 text-[11px] text-[var(--text-dim)]"
-            title={T('Свой цвет')}
-          >
-            <input
-              type="color"
-              value={s.customAccent}
-              onChange={(e) => {
-                s.set('customAccent', e.target.value)
-                s.set('accentColor', e.target.value)
-              }}
-              className="size-4 cursor-pointer border-0 bg-transparent p-0"
-            />
-            {T('свой')}
-          </label>
+          <CustomColor accent={s.accentColor}/>
+
         </div>
       </Row>
 

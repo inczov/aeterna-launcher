@@ -664,7 +664,7 @@ h4 {
 :root[data-theme='light'],
 :root[data-theme='light'] body,
 :root[data-theme='light'] #root {
-  background: #ffffff !important;
+  background: transparent !important;
   color: var(--text);
 }
 
@@ -862,22 +862,37 @@ h4 {
   -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(100%);
 }
 
-:root[data-theme='light'] .panel,
-:root[data-theme='light'] .card {
-  background: #ffffff !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+:root[data-theme] {
+  --bg: var(--base);
+  --chrome: color-mix(in srgb, var(--base) 90%, transparent);
+  --panel: color-mix(in srgb, var(--base), white 5%);
+  --panel-strong: color-mix(in srgb, var(--base), white 9%);
+  --panel-hover: color-mix(in srgb, var(--base), white 14%);
+  --bg-elevated: var(--panel-strong);
+  --panel-bg: color-mix(in srgb,var(--panel) var(--opacity),transparent);
+  --scene: radial-gradient(ellipse at 84% 7%,var(--glow),transparent 55%),
+    radial-gradient(ellipse at 9% 92%,color-mix(in srgb,var(--glow),transparent 38%),transparent 46%),var(--base);
 }
-
-:root[data-custom-bg='1'] body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background-image: var(--custom-bg);
-  background-size: cover;
-  background-position: center;
-  opacity: 0.45;
-  pointer-events: none;
+:root[data-theme=amoled] {--panel:#000;--panel-strong:#0d0d0d;--scene:#000}
+:root[data-theme=light] {--panel:#fff;--panel-strong:#e5e9f4;--panel-hover:#dae0f1;--bg-elevated:#fff}
+.theme-scene {background:var(--scene)}
+.theme-scene::before {content:'';position:absolute;inset:0;background:var(--custom-bg,none) center/cover;opacity:.62}
+:root[data-theme] :is(.panel,.card,.glass-panel,.glass-chrome) {
+  background:var(--panel-bg)!important;
+  border-color:var(--stroke);
+  backdrop-filter:blur(var(--panel-blur))!important;
 }
-
+:root[data-theme] .glass {background:var(--panel-strong)!important}
+.theme-gallery {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 20px}
+.theme-gallery button {padding:4px 4px 7px;border-radius:14px;border:1px solid var(--stroke);font-weight:550;font-size:12px}
+.theme-gallery button:hover {background:var(--panel-hover)}
+.theme-gallery button[aria-pressed=true] {border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.2)}
+.theme-window {height:72px;border-radius:10px;display:grid;grid-template-columns:18% 1fr 1fr;grid-template-rows:1fr 30%;gap:5px;padding:10px;margin-bottom:6px}
+.theme-window i {border-radius:5px;background:color-mix(in srgb,currentColor 24%,transparent)}
+.theme-window i:first-child {grid-row:span 2;background:radial-gradient(circle at 50% 20%,currentColor 3px,transparent 4px),color-mix(in srgb,currentColor 14%,transparent)}
+.theme-window i:last-child {grid-column:span 2;background:currentColor;border-radius:12px}
+.theme-custom {position:relative;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;border-radius:20px;border:1px solid var(--stroke-strong);padding:5px 12px}
+.theme-custom:before {content:'';width:16px;height:16px;border-radius:50%;background:conic-gradient(#f87,#fd6,#4fb,#49f,#c7f,#f87)}
+.theme-custom input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.theme-custom:focus-within {outline:2px solid var(--accent)}
+@media(max-width:540px){.theme-gallery{padding:0;gap:6px}.theme-window{padding:6px;height:54px}.theme-gallery button{font-size:10px}}

@@ -59,7 +59,7 @@ export function Background(): JSX.Element {
   const theme = useSettings((s) => s.theme)
 
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--bg)]">
+    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden theme-scene">
 
       {snow && theme === 'dark' &&
         FLAKES.map((f, i) => (

@@ -46,6 +46,7 @@ import {
   installedVersions,
   isInstalling
 } from './game/install'
+import { startSession, playtime } from './playtime'
 import { isRunning, launchGame, stopGame } from './game/launch'
 import { createInstance, deleteInstance, duplicateInstance, listInstances, instancesDirExists, resolveDir, cleanLegacyVersions, importInstanceFolder, readInstanceMeta, instanceDir, updateInstanceMeta } from './game/instances'
 import { installModpack } from './game/modpacks'
@@ -799,6 +800,7 @@ export function registerIpc(): void {
       const launchJson = profile ? mergeVersionJson(json, profile) : json
 
 
+      let finish: (() => void) | undefined
       const result = await launchGame(
         launchJson,
         {
@@ -815,8 +817,9 @@ export function registerIpc(): void {
           account: { ...account, mcToken: token }
         },
         (line) => send(win, 'game:log', line),
-        (code) => send(win, 'game:exit', { code })
+        (code) => { finish?.(); send(win, 'game:exit', { code }) }
       )
+      if (result.pid > 0) finish = startSession(String(options.instanceId || versionId), meta?.name || versionId)
 
 
       if (options.instanceId) {
@@ -834,6 +837,7 @@ export function registerIpc(): void {
     }
   })
 
+  ipcMain.handle('game:playtime', playtime)
   ipcMain.handle('game:stop', () => stopGame())
   ipcMain.handle('game:running', () => isRunning())
 

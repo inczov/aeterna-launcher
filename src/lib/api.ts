@@ -428,6 +428,10 @@ export const javaApi = {
 
 
 export const gameApi = {
+  async playtime() {
+    if (!bridge) throw Error('Требуется приложение')
+    return bridge.game.playtime()
+  },
   async defaultDir(): Promise<string | null> {
     if (!bridge) return null
     return bridge.game.defaultDir()

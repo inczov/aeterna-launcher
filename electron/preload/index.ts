@@ -739,6 +739,7 @@ const api = {
       ipcRenderer.invoke('game:launch', options),
 
     stop: (): Promise<boolean> => ipcRenderer.invoke('game:stop'),
+    playtime: (): Promise<import('../../shared/playtime').PlaytimeData> => ipcRenderer.invoke('game:playtime'),
     running: (): Promise<boolean> => ipcRenderer.invoke('game:running'),
 
     onInstallProgress: (cb: (p: InstallProgressEvent) => void): (() => void) => {
