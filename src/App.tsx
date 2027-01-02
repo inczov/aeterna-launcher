@@ -156,7 +156,7 @@ export function App(): JSX.Element {
         useUi.getState().toast({
           tone: 'success',
           title: T('Обновление скачано'),
-          description: T('Нажмите «Перезапустить и обновить» в баннере сверху.')
+          description: T('Установка начнётся автоматически.')
         })
       }
     })

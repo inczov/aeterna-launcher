@@ -114,14 +114,18 @@ export async function fetchJsonPost<T>(
   }
 }
 
-export function sha1File(path: string): Promise<string> {
+export function fileDigest(path: string, algorithm: string): Promise<Buffer> {
   return new Promise((resolveHash, reject) => {
-    const hash = createHash('sha1')
+    const hash = createHash(algorithm)
     const stream = createReadStream(path)
     stream.on('data', (chunk) => hash.update(chunk))
     stream.on('error', reject)
-    stream.on('end', () => resolveHash(hash.digest('hex')))
+    stream.on('end', () => resolveHash(hash.digest()))
   })
+}
+
+export function sha1File(path: string): Promise<string> {
+  return fileDigest(path, 'sha1').then((digest) => digest.toString('hex'))
 }
 
 export interface DownloadOptions {
@@ -129,17 +133,40 @@ export interface DownloadOptions {
   dest: string
 
   sha1?: string
+  sha512?: string
   expectedSize?: number
   onBytes?: (bytes: number) => void
   signal?: AbortSignal
 }
 
 
+export async function isValid(
+  path: string,
+  sha1?: string,
+  expectedSize?: number,
+  sha512?: string
+): Promise<boolean> {
+  try {
+    const info = await stat(path)
+    if (info.size === 0) return false
+    if (expectedSize !== undefined && expectedSize > 0 && info.size !== expectedSize) return false
+    if (sha512) {
+      const digest = await fileDigest(path, 'sha512')
+      return digest.toString('base64') === sha512.trim()
+    }
+    if (sha1) return (await sha1File(path)).toLowerCase() === sha1.toLowerCase()
+    return true
+  } catch {
+    return false
+  }
+}
+
+
 export async function downloadFile(opts: DownloadOptions): Promise<number> {
-  const { url, dest, sha1, expectedSize, onBytes, signal } = opts
+  const { url, dest, sha1, sha512, expectedSize, onBytes, signal } = opts
   const urls = candidateUrls(url)
 
-  if (await isValid(dest, sha1, expectedSize)) {
+  if (await isValid(dest, sha1, expectedSize, sha512)) {
     onBytes?.(expectedSize ?? 0)
     return expectedSize ?? 0
   }
@@ -197,7 +224,29 @@ export async function downloadFile(opts: DownloadOptions): Promise<number> {
         throw new Error(T('Сервер вернул пустой ответ: {targetUrl}', { targetUrl }))
       }
 
-      if (sha1) {
+      if (expectedSize !== undefined && expectedSize > 0 && written !== expectedSize) {
+        lastError = new Error(
+          T('Несовпадение размера файла {v}: ожидалось {expected}, получено {actual}', {
+            v: basename(dest), expected: expectedSize, actual: written
+          })
+        )
+        await rm(tmp, { force: true }).catch(() => {})
+        continue
+      }
+
+      if (sha512) {
+        const actual = (await fileDigest(tmp, 'sha512')).toString('base64')
+        if (actual !== sha512.trim()) {
+          lastError = new Error(
+            T('Несовпадение SHA-512 для файла {v}\n', { v: basename(dest) }) +
+              T('  ожидалось: {sha512}\n', { sha512 }) +
+              T('  получено:  {actual}\n', { actual }) +
+              T('  ссылка:    {targetUrl}', { targetUrl })
+          )
+          await rm(tmp, { force: true }).catch(() => {})
+          continue
+        }
+      } else if (sha1) {
         const actual = (await sha1File(tmp)).toLowerCase()
         if (actual !== sha1.toLowerCase()) {
           lastError = new Error(
@@ -230,18 +279,6 @@ export async function downloadFile(opts: DownloadOptions): Promise<number> {
   }
 
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
-}
-
-
-async function isValid(path: string, sha1?: string, size?: number): Promise<boolean> {
-  try {
-    const info = await stat(path)
-    if (size !== undefined && size > 0 && info.size !== size) return false
-    if (!sha1) return info.size > 0
-    return (await sha1File(path)) === sha1
-  } catch {
-    return false
-  }
 }
 
 

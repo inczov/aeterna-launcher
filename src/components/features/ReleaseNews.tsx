@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import clsx from 'clsx'
-import { CalendarDays, CloudDownload, ExternalLink, Github, LoaderCircle, Newspaper, RotateCw, Sparkles, X } from 'lucide-react'
+import { CalendarDays, CloudDownload, ExternalLink, Github, LoaderCircle, Newspaper, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { sfx } from '@/lib/sound'
@@ -295,10 +295,10 @@ function UpdateAction({
     )
   }
   return downloaded ? (
-    <Button variant="primary" size="sm" icon={<RotateCw className="size-3.5" />} onClick={() => {
+    <Button variant="primary" size="sm" icon={<CloudDownload className="size-3.5" />} onClick={() => {
       sfx.click()
       onInstall()
-    }}>{T('Перезапустить и обновить')}</Button>
+    }}>{T('Установить обновление')}</Button>
   ) : (
     <div className="flex items-center gap-2">
       <Button variant="primary" size="sm" icon={<CloudDownload className="size-3.5" />} onClick={() => {

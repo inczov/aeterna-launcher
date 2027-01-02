@@ -6,7 +6,6 @@ import {
   CloudDownload,
   LoaderCircle,
   RefreshCw,
-  RotateCw,
   Sparkles,
   TriangleAlert
 } from 'lucide-react'
@@ -168,12 +167,12 @@ export function Updates(): JSX.Element {
                 <Button
                   variant="primary"
                   size="lg"
-                  icon={<RotateCw className="size-4" />}
+                  icon={<CloudDownload className="size-4" />}
                   onClick={() => {
                     sfx.click()
                     void install()
                   }}
-                >{T('Перезапустить и обновить')}</Button>
+                >{T('Установить обновление')}</Button>
               ) : (
                 <Button
                   variant="primary"

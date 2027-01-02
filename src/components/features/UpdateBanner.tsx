@@ -44,7 +44,7 @@ export function UpdateBanner(): JSX.Element | null {
               : installing
                 ? T('Устанавливаем обновление…')
                 : downloaded
-                  ? T('Обновление скачано - нажмите «Перезапустить и обновить»')
+                  ? T('Обновление скачано - установка начнётся автоматически')
                   : releaseSummary(info.notes) || T('Доступно обновление')}
           </div>
         </div>
@@ -58,12 +58,12 @@ export function UpdateBanner(): JSX.Element | null {
             variant="primary"
             size="sm"
             className="shrink-0"
-            icon={<RotateCw className="size-4" />}
+            icon={<CloudDownload className="size-4" />}
             onClick={() => {
               sfx.click()
               void install()
             }}
-          >{T('Перезапустить и обновить')}</Button>
+          >{T('Установить обновление')}</Button>
         ) : downloading ? (
           <Button variant="soft" size="sm" className="shrink-0" disabled icon={<CloudDownload className="size-4" />}>
             {T('Скачиваем… {percent}%', { percent })}
